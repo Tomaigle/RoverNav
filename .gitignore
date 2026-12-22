@@ -1,0 +1,8 @@
+rover_sim/
+build/
+install/
+log/
+bags/
+compile_commands.json
+.clangd
+.cache
