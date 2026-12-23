@@ -1,11 +1,17 @@
 #pragma once
 
 namespace rover_vehicle {
-struct AckermanParams {
+/**
+ * @class AckermannParams
+ * @brief [TODO: Wywalic struct to parametrow rosa, potencjalnie caly plik
+ * useless jak nav2 ma clampa tylko NaN przepuszcz]
+ *
+ */
+struct AckermannParams {
   double wheelbase;
   double max_steer;
   double max_speed;
-  double max_reverse;
+  double max_reverse; // zakladamy negatywne wartosci dla cofania
   double v_min;
 };
 
@@ -14,6 +20,6 @@ struct VehicleCmd {
   double yaw_rate;
 };
 
-VehicleCmd limit_cmd(double v, double omega, const AckermanParams &p);
+VehicleCmd limit_cmd(double v, double omega, const AckermannParams &p);
 
 } // namespace rover_vehicle

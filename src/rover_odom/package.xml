@@ -3,9 +3,9 @@
 <package format="3">
   <name>rover_odom</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
+  <description>Package description</description>
   <maintainer email="bartek@amtatara.eu">bartek</maintainer>
-  <license>TODO: License declaration</license>
+  <license>License declaration</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 
