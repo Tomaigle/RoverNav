@@ -15,4 +15,3 @@ sensor_msgs/BatteryState battery
 float64 state_age
 float64 odom_age
 float64 battery_age
-
