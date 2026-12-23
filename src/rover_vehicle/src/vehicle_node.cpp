@@ -21,7 +21,7 @@ namespace rover_vehicle {
 Timeouts VehicleNode::read_timeouts() {
   Timeouts t;
   t.odom = declare_parameter("odom_timeout", 1.0);
-  t.state = declare_parameter("state_timeout", 2.0);
+  t.state = declare_parameter("state_timeout", 3.0);
   t.battery = declare_parameter("battery_timeout", 5.0);
 
   require_positive("odom_timeout", t.odom);

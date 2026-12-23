@@ -6,3 +6,5 @@ bags/
 compile_commands.json
 .clangd
 .cache
+frames_*.pdf
+frames_*.gv
