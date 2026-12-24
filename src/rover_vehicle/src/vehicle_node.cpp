@@ -1,6 +1,7 @@
 #include "rover_vehicle/vehicle_node.hpp"
 
 #include "rclcpp/callback_group.hpp"
+#include "rover_vehicle/mavros_backend.hpp"
 
 #include <chrono>
 #include <rclcpp/logging.hpp>
@@ -36,14 +37,12 @@ void VehicleNode::load_parameters() {
 }
 
 VehicleNode::VehicleNode(const rclcpp::NodeOptions &options)
-    : Node("vehicle", options), cache_(read_timeouts()) {
+    : Node("vehicle", options), cache_(read_timeouts()), backend_(*this) {
   load_parameters();
 
   data_group_ =
       create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
-  server_group_ =
-      create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
-  client_group_ =
+  cmd_group_ =
       create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
 
   rclcpp::SubscriptionOptions sub_opts;
@@ -67,6 +66,11 @@ VehicleNode::VehicleNode(const rclcpp::NodeOptions &options)
   timer_ = create_wall_timer(
       std::chrono::duration<double>(1.0 / state_publish_rate_hz_),
       [this]() { publish_state(); }, data_group_);
+
+  //[TODO: zmienic to na faktyczne wartosci po testach]
+  cmd_timer_ = create_wall_timer(
+      std::chrono::milliseconds(50),
+      [this]() { backend_.send_velocity(0.3, 0.3); }, cmd_group_);
 }
 
 void VehicleNode::state_cb(const MavState::SharedPtr msg) {
