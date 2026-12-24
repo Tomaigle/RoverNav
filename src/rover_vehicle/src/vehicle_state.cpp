@@ -1,16 +1,5 @@
 #include "rover_vehicle/vehicle_state.hpp"
 
-namespace {
-template <typename T>
-double age_of(const rover_vehicle::Stamped<T> &s,
-              std::chrono::steady_clock::time_point now) {
-  return s.received ? std::chrono::duration<double>(now - s.time).count()
-                    : -1.0;
-}
-
-bool fresh(double age, double timeout) { return age >= 0.0 and age < timeout; }
-} // namespace
-
 namespace rover_vehicle {
 VehicleStateCache::VehicleStateCache(Timeouts timeouts) : timeouts_(timeouts) {}
 

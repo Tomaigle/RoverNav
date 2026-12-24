@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 #include "mavros_msgs/msg/position_target.hpp"
 #include "rclcpp/rclcpp.hpp"
 #include <rclcpp/publisher.hpp>

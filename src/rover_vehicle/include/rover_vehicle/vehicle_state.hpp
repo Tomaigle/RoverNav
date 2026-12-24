@@ -6,25 +6,13 @@
 
 #include "mavros_msgs/msg/state.hpp"
 #include "nav_msgs/msg/odometry.hpp"
+#include "rover_vehicle/timing.hpp"
 #include "sensor_msgs/msg/battery_state.hpp"
 
 namespace rover_vehicle {
 using MavState = mavros_msgs::msg::State;
 using NavOdom = nav_msgs::msg::Odometry;
 using BatState = sensor_msgs::msg::BatteryState;
-using SteadyTP = std::chrono::steady_clock::time_point;
-
-template <typename T> struct Stamped {
-  T msg{};
-  SteadyTP time{};
-  bool received{false};
-
-  void set(const T &m) {
-    msg = m;
-    time = std::chrono::steady_clock::now();
-    received = true;
-  }
-};
 
 struct Timeouts {
   double state;

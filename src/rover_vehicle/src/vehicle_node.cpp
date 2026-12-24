@@ -1,6 +1,7 @@
 #include "rover_vehicle/vehicle_node.hpp"
 
 #include "rclcpp/callback_group.hpp"
+#include "rover_vehicle/ackermann_model.hpp"
 #include "rover_vehicle/mavros_backend.hpp"
 
 #include <chrono>
@@ -36,8 +37,14 @@ void VehicleNode::load_parameters() {
   require_positive("state_publish_rate_hz", state_publish_rate_hz_);
 }
 
+/**
+ * @brief [TODO: change hardcoded params to actual ros params later from config
+ * file]
+ */
 VehicleNode::VehicleNode(const rclcpp::NodeOptions &options)
-    : Node("vehicle", options), cache_(read_timeouts()), backend_(*this) {
+    : Node("vehicle", options), cache_(read_timeouts()), backend_(*this),
+      cmd_mgr_(backend_, cache_, AckermannParams{0.2255, 0.6, 1.0, -0.5, 0.05},
+               0.5) {
   load_parameters();
 
   data_group_ =
@@ -47,6 +54,9 @@ VehicleNode::VehicleNode(const rclcpp::NodeOptions &options)
 
   rclcpp::SubscriptionOptions sub_opts;
   sub_opts.callback_group = data_group_;
+
+  rclcpp::SubscriptionOptions cmd_opts;
+  cmd_opts.callback_group = cmd_group_;
 
   state_sub_ = create_subscription<MavState>(
       "/mavros/state", 10,
@@ -67,10 +77,15 @@ VehicleNode::VehicleNode(const rclcpp::NodeOptions &options)
       std::chrono::duration<double>(1.0 / state_publish_rate_hz_),
       [this]() { publish_state(); }, data_group_);
 
-  //[TODO: zmienic to na faktyczne wartosci po testach]
+  cmd_vel_sub_ = create_subscription<geometry_msgs::msg::Twist>(
+      "cmd_vel", 10,
+      [this](geometry_msgs::msg::Twist::SharedPtr m) {
+        cmd_mgr_.set_command(m->linear.x, m->angular.z);
+      },
+      cmd_opts);
   cmd_timer_ = create_wall_timer(
-      std::chrono::milliseconds(50),
-      [this]() { backend_.send_velocity(0.3, 0.3); }, cmd_group_);
+      std::chrono::milliseconds(50), [this]() { cmd_mgr_.update(); },
+      cmd_group_);
 }
 
 void VehicleNode::state_cb(const MavState::SharedPtr msg) {
