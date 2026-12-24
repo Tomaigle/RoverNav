@@ -1,12 +1,14 @@
-#include "rover_vehicle/vehicle_node.hpp"
-
-#include "rclcpp/callback_group.hpp"
-
 #include <chrono>
-#include <rclcpp/logging.hpp>
-#include <rclcpp/subscription_options.hpp>
 #include <stdexcept>
 #include <string>
+
+#include "rclcpp/callback_group.hpp"
+#include <rclcpp/logging.hpp>
+#include <rclcpp/subscription_options.hpp>
+
+#include "rover_vehicle/ackermann_model.hpp"
+#include "rover_vehicle/mavros_backend.hpp"
+#include "rover_vehicle/vehicle_node.hpp"
 
 namespace {
 template <typename T> void require_positive(const std::string &name, T value) {
@@ -35,19 +37,23 @@ void VehicleNode::load_parameters() {
   require_positive("state_publish_rate_hz", state_publish_rate_hz_);
 }
 
+// [TODO: change hardcoded params to yaml for bringup]
 VehicleNode::VehicleNode(const rclcpp::NodeOptions &options)
-    : Node("vehicle", options), cache_(read_timeouts()) {
+    : Node("vehicle", options), cache_(read_timeouts()), backend_(*this),
+      cmd_mgr_(backend_, cache_, AckermannParams{0.2255, 0.6, 1.0, -0.5, 0.05},
+               0.5) {
   load_parameters();
 
   data_group_ =
       create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
-  server_group_ =
-      create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
-  client_group_ =
+  cmd_group_ =
       create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
 
   rclcpp::SubscriptionOptions sub_opts;
   sub_opts.callback_group = data_group_;
+
+  rclcpp::SubscriptionOptions cmd_opts;
+  cmd_opts.callback_group = cmd_group_;
 
   state_sub_ = create_subscription<MavState>(
       "/mavros/state", 10,
@@ -62,11 +68,22 @@ VehicleNode::VehicleNode(const rclcpp::NodeOptions &options)
       [this](BatState::SharedPtr msg) { battery_cb(std::move(msg)); },
       sub_opts);
 
+  cmd_vel_sub_ = create_subscription<geometry_msgs::msg::Twist>(
+      "cmd_vel", 10,
+      [this](geometry_msgs::msg::Twist::SharedPtr m) {
+        cmd_mgr_.set_command(m->linear.x, m->angular.z);
+      },
+      cmd_opts);
+
   state_pub_ = create_publisher<VehicleState>("/vehicle/state", 10);
 
   timer_ = create_wall_timer(
       std::chrono::duration<double>(1.0 / state_publish_rate_hz_),
       [this]() { publish_state(); }, data_group_);
+
+  cmd_timer_ = create_wall_timer(
+      std::chrono::milliseconds(50), [this]() { cmd_mgr_.update(); },
+      cmd_group_);
 }
 
 void VehicleNode::state_cb(const MavState::SharedPtr msg) {

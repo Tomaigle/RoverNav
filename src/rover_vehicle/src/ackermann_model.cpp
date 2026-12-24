@@ -1,7 +1,8 @@
-#include "rover_vehicle/ackermann_model.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+
+#include "rover_vehicle/ackermann_model.hpp"
 
 namespace rover_vehicle {
 VehicleCmd limit_cmd(double v, double omega, const AckermannParams &p) {
