@@ -1,5 +1,6 @@
-#include "rover_vehicle/mavros_backend.hpp"
 #include <rclcpp/create_publisher.hpp>
+
+#include "rover_vehicle/mavros_backend.hpp"
 
 namespace rover_vehicle {
 MavrosBackend::MavrosBackend(rclcpp::Node &node)

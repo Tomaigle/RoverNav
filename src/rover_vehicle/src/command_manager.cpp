@@ -2,7 +2,6 @@
 #include "rover_vehicle/ackermann_model.hpp"
 #include "rover_vehicle/timing.hpp"
 #include "rover_vehicle/vehicle_state.hpp"
-#include <chrono>
 
 namespace rover_vehicle {
 

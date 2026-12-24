@@ -1,7 +1,9 @@
-#include "rover_vehicle/vehicle_node.hpp"
 #include <exception>
+
 #include <rclcpp/executors/multi_threaded_executor.hpp>
 #include <rclcpp/logging.hpp>
+
+#include "rover_vehicle/vehicle_node.hpp"
 
 int main(int argc, char *argv[]) {
   rclcpp::init(argc, argv);

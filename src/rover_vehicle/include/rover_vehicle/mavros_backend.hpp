@@ -2,9 +2,10 @@
 
 #include <cstdint>
 
-#include "mavros_msgs/msg/position_target.hpp"
+#include "rclcpp/publisher.hpp"
 #include "rclcpp/rclcpp.hpp"
-#include <rclcpp/publisher.hpp>
+
+#include "mavros_msgs/msg/position_target.hpp"
 
 namespace rover_vehicle {
 using PosT = mavros_msgs::msg::PositionTarget;
