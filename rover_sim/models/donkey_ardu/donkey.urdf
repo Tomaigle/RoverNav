@@ -1,0 +1,132 @@
+<?xml version="1.0"?>
+<robot name="donkey">
+  <!-- MESH_DIR: adjust if the model path differs -->
+  <link name="base_link">
+    <visual>
+      <origin xyz="0.1371 0 -0.0115" rpy="-0.018 0 1.5707" />
+      <geometry>
+        <mesh
+          filename="file:///home/bartek/Coding/ros2/rover_ws/rover_sim/models/donkey_ardu/meshes/BaseReduced.dae" />
+      </geometry>
+    </visual>
+    <visual>
+      <origin xyz="0.1371 0 -0.0115" rpy="-0.018 0 1.5707" />
+      <geometry>
+        <mesh
+          filename="file:///home/bartek/Coding/ros2/rover_ws/rover_sim/models/donkey_ardu/meshes/TopReduced.dae" />
+      </geometry>
+    </visual>
+    <visual>
+      <origin xyz="0.05 0 0.106" rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="file:///home/bartek/Coding/ros2/rover_ws/rover_sim/models/donkey_ardu/meshes/STL27L.dae" />
+      </geometry>
+    </visual>
+  </link>
+
+  <link name="lidar_link" />
+  <joint name="lidar_joint" type="fixed">
+    <parent link="base_link" />
+    <child link="lidar_link" />
+    <origin xyz="0.05 0 0.25" rpy="0 0 0" />
+  </joint>
+
+  <link name="camera_link">
+    <visual>
+      <geometry>
+        <box size="0.03 0.03 0.03" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="camera_joint" type="fixed">
+    <parent link="base_link" />
+    <child link="camera_link" />
+    <origin xyz="0 0 0.184" rpy="0 0 0" />
+  </joint>
+  <!-- sensor pose from SDF (0.122 0 0.257 relative to camera_link) -->
+  <link name="camera_sensor_link" />
+  <joint name="camera_sensor_joint" type="fixed">
+    <parent link="camera_link" />
+    <child link="camera_sensor_link" />
+    <origin xyz="0.122 0 0.257" rpy="0 0 0" />
+  </joint>
+
+  <!-- front steering + wheels -->
+  <link name="front_left_wheel_steering_link" />
+  <joint name="front_left_wheel_steering_joint" type="revolute">
+    <parent link="base_link" />
+    <child link="front_left_wheel_steering_link" />
+    <origin xyz="0.112 0.10 0" />
+    <axis xyz="0 0 1" />
+    <limit lower="-0.6" upper="0.6" effort="25" velocity="1" />
+  </joint>
+  <link name="front_left_wheel_link">
+    <visual>
+      <origin rpy="0 0 3.14159" />
+      <geometry>
+        <mesh
+          filename="file:///home/bartek/Coding/ros2/rover_ws/rover_sim/models/donkey_ardu/meshes/Wheel.dae" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="front_left_wheel_joint" type="continuous">
+    <parent link="front_left_wheel_steering_link" />
+    <child link="front_left_wheel_link" />
+    <axis xyz="0 1 0" />
+  </joint>
+
+  <link name="front_right_wheel_steering_link" />
+  <joint name="front_right_wheel_steering_joint" type="revolute">
+    <parent link="base_link" />
+    <child link="front_right_wheel_steering_link" />
+    <origin xyz="0.112 -0.10 0" />
+    <axis xyz="0 0 1" />
+    <limit lower="-0.6" upper="0.6" effort="25" velocity="1" />
+  </joint>
+  <link name="front_right_wheel_link">
+    <visual>
+      <geometry>
+        <mesh
+          filename="file:///home/bartek/Coding/ros2/rover_ws/rover_sim/models/donkey_ardu/meshes/Wheel.dae" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="front_right_wheel_joint" type="continuous">
+    <parent link="front_right_wheel_steering_link" />
+    <child link="front_right_wheel_link" />
+    <axis xyz="0 1 0" />
+  </joint>
+
+  <!-- rear wheels -->
+  <link name="rear_left_wheel_link">
+    <visual>
+      <origin rpy="0 0 3.14159" />
+      <geometry>
+        <mesh
+          filename="file:///home/bartek/Coding/ros2/rover_ws/rover_sim/models/donkey_ardu/meshes/Wheel.dae" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="rear_left_wheel_joint" type="continuous">
+    <parent link="base_link" />
+    <child link="rear_left_wheel_link" />
+    <origin xyz="-0.1135 0.10 0" />
+    <axis xyz="0 1 0" />
+  </joint>
+
+  <link name="rear_right_wheel_link">
+    <visual>
+      <geometry>
+        <mesh
+          filename="file:///home/bartek/Coding/ros2/rover_ws/rover_sim/models/donkey_ardu/meshes/Wheel.dae" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="rear_right_wheel_joint" type="continuous">
+    <parent link="base_link" />
+    <child link="rear_right_wheel_link" />
+    <origin xyz="-0.1135 -0.10 0" />
+    <axis xyz="0 1 0" />
+  </joint>
+</robot>
