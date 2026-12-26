@@ -3,13 +3,15 @@
 <package format="3">
   <name>rover_nav</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
+  <description>Package description</description>
   <maintainer email="bartek@amtatara.eu">bartek</maintainer>
-  <license>TODO: License declaration</license>
+  <license>License declaration</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 
-  <depend>nav2_bringup</depend>
+  <exec_depend>nav2_bringup</exec_depend>
+  <exec_depend>rover_odom</exec_depend>
+  <exec_depend>rover_vehicle</exec_depend>
 
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
