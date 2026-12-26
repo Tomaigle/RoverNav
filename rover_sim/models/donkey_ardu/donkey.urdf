@@ -49,7 +49,14 @@
   <joint name="camera_sensor_joint" type="fixed">
     <parent link="camera_link" />
     <child link="camera_sensor_link" />
-    <origin xyz="0.122 0 0.257" rpy="0 0 0" />
+    <origin xyz="0.122 0 0.257" rpy="0 0.2618 0" />
+  </joint>
+  <!-- optical frame: z forward, x right, y down -->
+  <link name="oak_rgb_camera_optical_frame" />
+  <joint name="oak_rgb_camera_optical_joint" type="fixed">
+    <parent link="camera_sensor_link" />
+    <child link="oak_rgb_camera_optical_frame" />
+    <origin xyz="0 0 0" rpy="-1.5708 0 -1.5708" />
   </joint>
 
   <!-- front steering + wheels -->

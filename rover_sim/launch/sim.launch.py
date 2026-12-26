@@ -24,7 +24,10 @@ def generate_launch_description():
             arguments=[
                 "/scan@sensor_msgs/msg/LaserScan[gz.msgs.LaserScan",
                 "/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock",
+                "/oak/rgb/image@sensor_msgs/msg/Image[gz.msgs.Image",
+                "/oak/rgb/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo",
             ],
+            remappings=[("/oak/rgb/image", "/oak/rgb/image_raw")],
         )
     )
 

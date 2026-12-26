@@ -184,45 +184,26 @@
         </geometry> 
       </collision>
 
-      <sensor name="rs_front" type="rgbd_camera">
-        <pose>0.122 0 0.257 0 0 0</pose>
+      <sensor name="oak_rgb" type="rgbd_camera">
+        <!-- OAK-D Wide, OV9782: 128 deg HFOV, pitched 15 deg down -->
+        <pose>0.122 0 0.257 0 0.2618 0</pose>
         <always_on>1</always_on>
-        <update_rate>10</update_rate>
+        <update_rate>15</update_rate>
         <camera>
-          <horizontal_fov>1.50098</horizontal_fov>
-          <lens>
-            <intrinsics>
-              <!-- fx = fy = width / ( 2 * tan (hfov / 2 ) ) -->
-              <fx>343.159</fx>
-              <fy>343.159</fy>
-              <!-- cx = ( width - 1 ) / 2 -->
-              <cx>319.5</cx>
-              <!-- cy = ( height - 1 ) / 2 -->
-              <cy>179.5</cy>
-              <s>0</s>
-            </intrinsics>
-          </lens>
-          <distortion>
-            <k1>0.0</k1>
-            <k2>0.0</k2>
-            <k3>0.0</k3>
-            <p1>0.0</p1>
-            <p2>0.0</p2>
-            <center>0.5 0.5</center>
-          </distortion>
+          <horizontal_fov>2.234</horizontal_fov>
           <image>
-            <width>480</width>
-            <height>320</height>
+            <width>640</width>
+            <height>400</height>
             <format>R8G8B8</format>
           </image>
           <clip>
-            <near>0.01</near>
-            <far>300</far>
+            <near>0.05</near>
+            <far>100</far>
           </clip>
           <depth_camera>
             <clip>
-              <near>0.1</near>
-              <far>10</far>
+              <near>0.2</near>
+              <far>8</far>
             </clip>
           </depth_camera>
           <noise>
@@ -231,9 +212,9 @@
             <stddev>0.007</stddev>
           </noise>
         </camera>
-        <topic>real_sense</topic>
+        <topic>oak/rgb</topic>
         <visualize>true</visualize>
-        <frame_id>camera_link</frame_id>
+        <gz_frame_id>oak_rgb_camera_optical_frame</gz_frame_id>
       </sensor>
     </link>
 
