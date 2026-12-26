@@ -52,4 +52,14 @@ def generate_launch_description():
         )
     )
 
+    ld.add_action(
+        Node(
+            package="tf2_ros",
+            executable="static_transform_publisher",
+            output="screen",
+            arguments=["--frame-id", "map", "--child-frame-id", "odom"],
+            parameters=[{"use_sim_time": use_sim_time}],
+        )
+    )
+
     return ld

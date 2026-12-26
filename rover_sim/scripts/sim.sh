@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # usage: sim.sh start [world] | stop | attach     (run inside ros2-jazzy)
-# world: donkey_flat (default) | donkey_pillars ;  HEADLESS=1 for no GUI
+# world: donkey_flat (default) | any .sdf name in rover_sim or ardupilot_gazebo worlds ;  HEADLESS=1 for no GUI
 W=/home/bartek/Coding/ros2/rover_ws/rover_sim
 WS=/home/bartek/Coding/ros2/rover_ws
 AG=/home/bartek/Coding/ros2/ardupilot_gazebo
@@ -12,7 +12,7 @@ world=${2:-donkey_flat}
 stop() {
   tmux has-session -t $S 2>/dev/null && {
     tmux send-keys -t $S:sitl "mode hold" Enter
-    tmux send-keys -t $S:nav C-c
+    tmux send-keys -t $S:ros C-c
     sleep 3
     tmux kill-session -t $S
   }
@@ -24,6 +24,7 @@ stop() {
   pkill -f "mavros_node"
   pkill -f robot_state_publisher
   pkill -f static_transform_publisher
+  pkill -f sim.launch.py
   pkill -f common.launch.py
   pkill -f odom_node
   pkill -f vehicle_node
@@ -40,6 +41,10 @@ attach) exec tmux attach -t $S ;;
 esac
 
 stop
+[ -f $W/launch/sim.launch.py ] || {
+  echo "missing $W/launch/sim.launch.py"
+  exit 1
+}
 f=$W/worlds/$world.sdf
 [ -f "$f" ] || f=$AG/worlds/$world.sdf
 [ -f "$f" ] || {
@@ -78,49 +83,21 @@ done
 sleep 5
 echo "sitl up"
 
-tmux new-window -t $S -n bridge /bin/bash
+# --- ROS nodes: bridges, TF, MAVROS, robot model, common.launch.py ---
+tmux new-window -t $S -n ros /bin/bash
 sleep 1
-tmux send-keys -t $S:bridge "$src; ros2 run ros_gz_bridge parameter_bridge '/scan@sensor_msgs/msg/LaserScan[gz.msgs.LaserScan'" Enter
-tmux new-window -t $S -n mavros /bin/bash
-sleep 1
-tmux send-keys -t $S:mavros "$src; ros2 launch mavros apm.launch fcu_url:=udp://127.0.0.1:14551@" Enter
+tmux send-keys -t $S:ros "$src; source $WS/install/setup.bash; ros2 launch $W/launch/sim.launch.py" Enter
 
-# --- clock, TF, robot model, RViz ---
-URDF=$W/models/donkey_ardu/donkey.urdf
-{
-  echo "robot_state_publisher:"
-  echo "  ros__parameters:"
-  echo "    use_sim_time: true"
-  echo "    robot_description: |"
-  sed 's/^/      /' $URDF
-} >/tmp/rsp.yaml
+tmux new-window -t $S -n rates /bin/bash
+sleep 10
+tmux send-keys -t $S:rates "$src; ros2 topic echo --once --filter 'm.connected' /mavros/state mavros_msgs/msg/State >/dev/null; for id in 32 31; do ros2 service call /mavros/set_message_interval mavros_msgs/srv/MessageInterval \"{message_id: \$id, message_rate: 30.0}\"; done" Enter
+#--- rGUI helpers ---
 
-tmux new-window -t $S -n clock /bin/bash
-sleep 1
-tmux send-keys -t $S:clock "$src; ros2 run ros_gz_bridge parameter_bridge '/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock'" Enter
-tmux new-window -t $S -n tf /bin/bash
-sleep 1
-tmux send-keys -t $S:tf "$src; ros2 run tf2_ros static_transform_publisher --x 0.05 --y 0 --z 0.25 --frame-id base_link --child-frame-id donkey/base_link/gpu_lidar --ros-args -p use_sim_time:=true" Enter
-tmux new-window -t $S -n rsp /bin/bash
-sleep 1
-tmux send-keys -t $S:rsp "$src; ros2 run robot_state_publisher robot_state_publisher --ros-args --params-file /tmp/rsp.yaml" Enter
+RVIZ_CFG=/home/bartek/.local/share/distrobox-homes/ros2-jazzy/.rviz2/rover_test.rviz
 if [ "${HEADLESS:-0}" != 1 ]; then
   tmux new-window -t $S -n rviz /bin/bash
   sleep 1
-  tmux send-keys -t $S:rviz "$src; rviz2 --ros-args -p use_sim_time:=true" Enter
+  tmux send-keys -t $S:rviz "$src; source $WS/install/setup.bash; rviz2 -d $RVIZ_CFG --ros-args -p use_sim_time:=true" Enter
 fi
-
-tmux new-window -t $S -n rates /bin/bash
-sleep 1
-tmux send-keys -t $S:rates "$src; sleep 10; for id in 32 31; do ros2 service call /mavros/set_message_interval mavros_msgs/srv/MessageInterval \"{message_id: \$id, message_rate: 30.0}\"; done" Enter
-
-tmux new-window -t $S -n maptf /bin/bash
-sleep 1
-tmux send-keys -t $S:maptf "$src; ros2 run tf2_ros static_transform_publisher --frame-id map --child-frame-id odom --ros-args -p use_sim_time:=true" Enter
-
-# --- rover_odom, rover_vehicle, Nav2 ---
-tmux new-window -t $S -n nav /bin/bash
-sleep 1
-tmux send-keys -t $S:nav "$src; source /home/bartek/Coding/ros2/rover_ws/install/setup.bash; ros2 launch rover_nav common.launch.py use_sim_time:=true" Enter
 
 echo "all up: sim.sh attach   (ctrl-b n = next window)"
