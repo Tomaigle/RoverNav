@@ -14,13 +14,14 @@
 #include "rover_vehicle/mavros_backend.hpp"
 #include "rover_vehicle/vehicle_state.hpp"
 
-namespace rover_vehicle {
+namespace rover_vehicle
+{
 using VehicleState = rover_interfaces::msg::VehicleState;
 
 class VehicleNode : public rclcpp::Node {
 public:
   explicit VehicleNode(
-      const rclcpp::NodeOptions &options = rclcpp::NodeOptions());
+    const rclcpp::NodeOptions & options = rclcpp::NodeOptions());
 
 private:
   double state_publish_rate_hz_;

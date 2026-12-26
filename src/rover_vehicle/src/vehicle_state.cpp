@@ -1,9 +1,12 @@
 #include "rover_vehicle/vehicle_state.hpp"
 
-namespace rover_vehicle {
-VehicleStateCache::VehicleStateCache(Timeouts timeouts) : timeouts_(timeouts) {}
+namespace rover_vehicle
+{
+VehicleStateCache::VehicleStateCache(Timeouts timeouts)
+: timeouts_(timeouts) {}
 
-std::optional<MavState> VehicleStateCache::update_state(const MavState &msg) {
+std::optional<MavState> VehicleStateCache::update_state(const MavState & msg)
+{
   std::lock_guard<std::mutex> lock(mutex_);
   std::optional<MavState> prev;
   if (state_.received) {
@@ -13,17 +16,20 @@ std::optional<MavState> VehicleStateCache::update_state(const MavState &msg) {
   return prev;
 }
 
-void VehicleStateCache::update_odom(const NavOdom &msg) {
+void VehicleStateCache::update_odom(const NavOdom & msg)
+{
   std::lock_guard<std::mutex> lock(mutex_);
   odom_.set(msg);
 }
 
-void VehicleStateCache::update_battery(const BatState &msg) {
+void VehicleStateCache::update_battery(const BatState & msg)
+{
   std::lock_guard<std::mutex> lock(mutex_);
   battery_.set(msg);
 }
 
-Snapshot VehicleStateCache::snapshot() const {
+Snapshot VehicleStateCache::snapshot() const
+{
   const auto now = std::chrono::steady_clock::now();
   Snapshot s;
 

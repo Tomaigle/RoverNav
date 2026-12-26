@@ -4,8 +4,10 @@
 
 #include "rover_vehicle/ackermann_model.hpp"
 
-namespace rover_vehicle {
-VehicleCmd limit_cmd(double v, double omega, const AckermannParams &p) {
+namespace rover_vehicle
+{
+VehicleCmd limit_cmd(double v, double omega, const AckermannParams & p)
+{
   VehicleCmd cmd{};
 
   if (!std::isfinite(v) or !std::isfinite(omega)) {
@@ -18,7 +20,7 @@ VehicleCmd limit_cmd(double v, double omega, const AckermannParams &p) {
     cmd.yaw_rate = 0.0;
   } else {
     const double w_max =
-        std::abs(cmd.speed) * std::tan(p.max_steer) / p.wheelbase;
+      std::abs(cmd.speed) * std::tan(p.max_steer) / p.wheelbase;
     cmd.yaw_rate = std::clamp(omega, -w_max, w_max);
   }
 

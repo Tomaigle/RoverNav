@@ -2,12 +2,14 @@
 
 #include "rover_vehicle/mavros_backend.hpp"
 
-namespace rover_vehicle {
-MavrosBackend::MavrosBackend(rclcpp::Node &node)
-    : node_(node),
-      sp_pub_(node_.create_publisher<PosT>("/mavros/setpoint_raw/local", 10)) {}
+namespace rover_vehicle
+{
+MavrosBackend::MavrosBackend(rclcpp::Node & node)
+: node_(node),
+  sp_pub_(node_.create_publisher<PosT>("/mavros/setpoint_raw/local", 10)) {}
 
-void MavrosBackend::send_velocity(double speed, double yaw_rate) {
+void MavrosBackend::send_velocity(double speed, double yaw_rate)
+{
   PosT msg{};
   msg.header.stamp = node_.now();
   msg.coordinate_frame = PosT::FRAME_BODY_NED;
