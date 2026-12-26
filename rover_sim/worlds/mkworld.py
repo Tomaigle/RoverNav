@@ -1,26 +1,65 @@
 #!/usr/bin/env python3
-"""Write worlds/donkey_track.sdf: an oval with two white boundary lines."""
+"""Write worlds/donkey_track.sdf: a closed track with two white boundary lines."""
+
 import math
 from pathlib import Path
 
-STRAIGHT = 6.0      # length of each straight [m]
-RADIUS = 2.5        # centreline radius of the bends [m]
-WIDTH = 1.2         # distance between the two lines [m]
-LINE_WIDTH = 0.05   # [m]
-ARC_STEPS = 36      # segments per half circle
+# Centreline corners (x, y), driven counter-clockwise; each is rounded to RADIUS.
+# The rover starts at (0, 0) facing +x, on the first straight.
+# Each side must be at least 2 * RADIUS long (for 90 degree corners).
+CORNERS = [
+    (-6, 0),
+    (7, 0),
+    (7, 2.5),
+    (8.5, 4),
+    (8.5, 8),
+    (3, 8),
+    (3, 4),
+    (0, 4),
+    (0, 8),
+    (-6, 8),
+]
+RADIUS = 1.2  # centreline radius of the bends [m]
+WIDTH = 1.2  # distance between the two lines [m]
+LINE_WIDTH = 0.05  # [m]
+ARC_STEP = 0.1  # max angle per arc segment [rad]
 NAME = "donkey_track"
+
+# posts on the track (x, y), about 0.3 m off the centreline, alternating sides
+OBSTACLES = [(3.5, 0.3), (8.2, 6.0), (2.7, 6.0), (-3.0, 7.7), (-5.7, 4.0)]
+POST_RADIUS = 0.08  # [m]
+POST_HEIGHT = 0.5  # tall enough for the lidar [m]
+
+
+def centreline():
+    """Closed list of (x, y, heading) along the rounded polygon."""
+    pts = []
+    n = len(CORNERS)
+    for i in range(n):
+        prev, cur, nxt = CORNERS[i - 1], CORNERS[i], CORNERS[(i + 1) % n]
+        h_in = math.atan2(cur[1] - prev[1], cur[0] - prev[0])
+        h_out = math.atan2(nxt[1] - cur[1], nxt[0] - cur[0])
+        turn = math.atan2(math.sin(h_out - h_in), math.cos(h_out - h_in))
+        side = math.copysign(1, turn)  # +1 left, -1 right
+        cut = RADIUS * math.tan(abs(turn) / 2)  # corner to arc start
+        sx = cur[0] - cut * math.cos(h_in)
+        sy = cur[1] - cut * math.sin(h_in)
+        cx = sx - side * RADIUS * math.sin(h_in)
+        cy = sy + side * RADIUS * math.cos(h_in)
+        steps = math.ceil(abs(turn) / ARC_STEP)
+        for k in range(steps + 1):
+            h = h_in + turn * k / steps
+            pts.append(
+                (cx + side * RADIUS * math.sin(h), cy - side * RADIUS * math.cos(h), h)
+            )
+    return pts
 
 
 def outline(offset):
     """Closed polyline at `offset` from the centreline (+ is outwards)."""
-    r = RADIUS + offset
-    half = STRAIGHT / 2
-    pts = []
-    for cx, start in ((half, -math.pi / 2), (-half, math.pi / 2)):
-        for i in range(ARC_STEPS + 1):
-            a = start + math.pi * i / ARC_STEPS
-            pts.append((cx + r * math.cos(a), RADIUS + r * math.sin(a)))
-    return pts
+    return [
+        (x + offset * math.sin(h), y - offset * math.cos(h)) for x, y, h in centreline()
+    ]
 
 
 def segment(name, p, q):
@@ -44,8 +83,31 @@ def lines():
     for side, offset in (("inner", -WIDTH / 2), ("outer", WIDTH / 2)):
         pts = outline(offset)
         for i, (p, q) in enumerate(zip(pts, pts[1:] + pts[:1])):
-            out.append(segment(f"{side}_{i}", p, q))
+            if math.dist(p, q) > 1e-6:
+                out.append(segment(f"{side}_{i}", p, q))
     return "".join(out)
+
+
+def posts():
+    geom = (
+        f"<geometry><cylinder><radius>{POST_RADIUS}</radius>"
+        f"<length>{POST_HEIGHT}</length></cylinder></geometry>"
+    )
+    return "".join(
+        f"""
+    <model name="post_{i}">
+      <static>true</static>
+      <pose>{x} {y} {POST_HEIGHT / 2} 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">{geom}</collision>
+        <visual name="visual">{geom}
+          <material><ambient>0 0.1 0.8 1</ambient><diffuse>0 0.1 0.8 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+"""
+        for i, (x, y) in enumerate(OBSTACLES)
+    )
 
 
 def world():
@@ -95,6 +157,7 @@ def world():
 {lines()}      </link>
     </model>
 
+{posts()}
     <include>
       <uri>model://donkey_ardu</uri>
       <pose>0 0 0.04 0 0 0</pose>

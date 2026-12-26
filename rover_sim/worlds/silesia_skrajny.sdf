@@ -1,0 +1,28 @@
+<?xml version="1.0"?><sdf version="1.9"><world name="silesia">
+<physics name="p" type="ignored"><max_step_size>0.01</max_step_size><real_time_factor>0</real_time_factor></physics>
+<plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+<plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+<plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+<plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors"><render_engine>ogre2</render_engine></plugin>
+<scene><ambient>0.75 0.75 0.75 1</ambient><background>0.62 0.72 0.86 1</background><shadows>false</shadows></scene>
+<light type="directional" name="slonce"><pose>0 0 30 0 0 0</pose><diffuse>0.45 0.45 0.45 1</diffuse><specular>0 0 0 1</specular><direction>-0.3 0.2 -0.9</direction><cast_shadows>false</cast_shadows></light>
+<include><uri>model://tor</uri></include>
+<model name="przeszkody"><static>true</static><link name="l"><visual name="o0"><pose>0.539 -21.907 0.300 0 0 -1.5392</pose><geometry><box><size>0.800 0.800 0.600</size></box></geometry><material><ambient>1 0.45 0 1</ambient><diffuse>1 0.45 0 1</diffuse></material></visual>
+<visual name="o1"><pose>245.349 -144.587 0.300 0 0 0.4662</pose><geometry><box><size>0.800 0.800 0.600</size></box></geometry><material><ambient>1 0.45 0 1</ambient><diffuse>1 0.45 0 1</diffuse></material></visual>
+<visual name="o2"><pose>90.704 -17.946 0.300 0 0 1.5689</pose><geometry><box><size>0.800 0.800 0.600</size></box></geometry><material><ambient>1 0.45 0 1</ambient><diffuse>1 0.45 0 1</diffuse></material></visual>
+<visual name="o3"><pose>340.889 31.294 0.300 0 0 1.4454</pose><geometry><box><size>0.800 0.800 0.600</size></box></geometry><material><ambient>1 0.45 0 1</ambient><diffuse>1 0.45 0 1</diffuse></material></visual>
+<visual name="o4"><pose>224.708 143.343 0.300 0 0 2.5410</pose><geometry><box><size>0.800 0.800 0.600</size></box></geometry><material><ambient>1 0.45 0 1</ambient><diffuse>1 0.45 0 1</diffuse></material></visual>
+</link></model>
+<include><uri>model://stop_sign</uri><name>stop0</name><pose>149.777 -122.637 0.15 0 0 -0.3641</pose></include>
+<include><uri>model://stop_sign</uri><name>stop1</name><pose>318.657 89.335 0.15 0 0 2.5335</pose></include>
+<model name="auto"><pose>104.757 160.221 0 0 0 -2.0385</pose><link name="base"><gravity>false</gravity><inertial><mass>20</mass></inertial><visual name="kadlub"><pose>-0.050 0.000 0.300 0 0 0.0000</pose><geometry><box><size>1.000 0.500 0.250</size></box></geometry><material><ambient>0.05 0.2 0.8 1</ambient><diffuse>0.05 0.2 0.8 1</diffuse></material></visual>
+<visual name="maszt"><pose>0.350 0.000 0.470 0 0 0.0000</pose><geometry><box><size>0.060 0.060 0.100</size></box></geometry><material><ambient>0.1 0.1 0.1 1</ambient><diffuse>0.1 0.1 0.1 1</diffuse></material></visual>
+<visual name="k0"><pose>0.330 0.330 0.150 0 0 0.0000</pose><geometry><box><size>0.300 0.100 0.300</size></box></geometry><material><ambient>0.03 0.03 0.03 1</ambient><diffuse>0.03 0.03 0.03 1</diffuse></material></visual>
+<visual name="k1"><pose>0.330 -0.330 0.150 0 0 0.0000</pose><geometry><box><size>0.300 0.100 0.300</size></box></geometry><material><ambient>0.03 0.03 0.03 1</ambient><diffuse>0.03 0.03 0.03 1</diffuse></material></visual>
+<visual name="k2"><pose>-0.430 0.330 0.150 0 0 0.0000</pose><geometry><box><size>0.300 0.100 0.300</size></box></geometry><material><ambient>0.03 0.03 0.03 1</ambient><diffuse>0.03 0.03 0.03 1</diffuse></material></visual>
+<visual name="k3"><pose>-0.430 -0.330 0.150 0 0 0.0000</pose><geometry><box><size>0.300 0.100 0.300</size></box></geometry><material><ambient>0.03 0.03 0.03 1</ambient><diffuse>0.03 0.03 0.03 1</diffuse></material></visual>
+<sensor name="oak" type="rgbd_camera"><pose>0.52 0 0.57 0 0 0</pose><topic>oak</topic><update_rate>5</update_rate><always_on>1</always_on><camera><horizontal_fov>2.216568</horizontal_fov><image><width>640</width><height>400</height><format>R8G8B8</format></image><clip><near>0.1</near><far>400</far></clip><depth_camera><clip><near>0.1</near><far>40</far></clip></depth_camera></camera></sensor>
+<sensor name="lidar" type="gpu_lidar"><pose>0.45 0 0.35 0 0 0</pose><topic>lidar</topic><update_rate>5</update_rate><always_on>1</always_on><lidar><scan><horizontal><samples>360</samples><resolution>1</resolution><min_angle>-3.14159</min_angle><max_angle>3.14159</max_angle></horizontal></scan><range><min>0.6</min><max>12</max><resolution>0.01</resolution></range></lidar></sensor><sensor name="oakhd" type="camera"><pose>0.52 0 0.57 0 0 0</pose><topic>oakhd</topic><update_rate>5</update_rate><always_on>1</always_on><camera><horizontal_fov>2.216568</horizontal_fov><image><width>1280</width><height>800</height><format>R8G8B8</format></image><clip><near>0.1</near><far>400</far></clip></camera></sensor>
+<sensor name="zewn" type="camera"><pose>-5.5 0 3.2 0 0.42 0</pose><topic>zewn</topic><update_rate>5</update_rate><always_on>1</always_on><camera><horizontal_fov>1.308997</horizontal_fov><image><width>640</width><height>400</height><format>R8G8B8</format></image><clip><near>0.1</near><far>400</far></clip></camera></sensor>
+</link></model>
+</world></sdf>
