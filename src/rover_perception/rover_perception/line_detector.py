@@ -9,7 +9,7 @@ from scipy.spatial.transform import Rotation
 from sensor_msgs.msg import CameraInfo, Image, PointCloud2
 from sensor_msgs_py import point_cloud2
 from std_msgs.msg import Header
-from tf2_ros import Buffer, TransformException, TransformListener
+from tf2_ros import Buffer, TransformException, TransformListener  # pyright: ignore
 
 
 def whiteMask(bgr, s_max, v_min):
@@ -38,9 +38,9 @@ class LineDetector(Node):
         self.max_x = self.declare_parameter("max_x", 4.0).value
         self.cell = self.declare_parameter("cell", 0.03).value
         self.ground_z = self.declare_parameter("ground_z", 0.0).value
-        self.extrinsic = None
 
         self.info = None
+        self.extrinsic = None
         self.bridge = CvBridge()
 
         self.tfBuffer = Buffer()
@@ -59,6 +59,22 @@ class LineDetector(Node):
     def on_info(self, msg):
         self.info = msg
 
+    def camera_pose(self, frame):
+        if self.extrinsic is None:
+            try:
+                tf = self.tfBuffer.lookup_transform(
+                    "base_link", frame, Time()
+                ).transform
+            except TransformException as e:
+                self.get_logger().warn(str(e), throttle_duration_sec=2.0)
+                return None
+            q, p = tf.rotation, tf.translation
+            self.extrinsic = (
+                Rotation.from_quat([q.x, q.y, q.z, q.w]),
+                np.array([p.x, p.y, p.z]),
+            )
+        return self.extrinsic
+
     def on_image(self, msg):
         if self.info is None:
             return
@@ -67,42 +83,35 @@ class LineDetector(Node):
         mask = whiteMask(bgr8, self.s_max, self.v_min)
         out = self.bridge.cv2_to_imgmsg(mask, "mono8")
         out.header = msg.header
-
         self.mask_pub.publish(out)
 
+        pose = self.camera_pose(msg.header.frame_id)
+        if pose is None:
+            return
+        rotation, camera_pos = pose
+
         rows, cols = np.nonzero(mask)
-        pixels = np.column_stack((cols, rows))
+        pixels = np.column_stack((cols, rows))  # (u, v)
 
         k = np.array(self.info.k).reshape(3, 3)
         d = np.array(self.info.d)
 
-        try:
-            tf = self.tfBuffer.lookup_transform(
-                "base_link", msg.header.frame_id, Time()
-            ).transform
-        except TransformException as e:
-            self.get_logger().warn(str(e), throttle_duration_sec=2.0)
-            return
-        q = tf.rotation
-        p = tf.translation
-
         rays = pixels_to_rays(pixels, k, d)
+        rays_base = rotation.apply(rays)
 
-        rays_base = Rotation.from_quat([q.x, q.y, q.z, q.w]).apply(rays)
-
-        camera_pos = np.array([p.x, p.y, p.z])
-
-        # filtering the points with some llm black magic bcs I am too stupid for it
+        # hit the ground: camera_pos + t * ray has z == ground_z
         rays_base = rays_base[rays_base[:, 2] < -1e-3]  # only rays going down
-        t = -camera_pos[2] / rays_base[:, 2]  # how far to stretch each ray
-        points = camera_pos + rays_base * t[:, None]  # where it hits the ground
+        t = (self.ground_z - camera_pos[2]) / rays_base[:, 2]
+        points = camera_pos + rays_base * t[:, None]
 
-        # only points that are 0.3 - 4.0m
+        # keep only points in range
         x = points[:, 0]
-        keep = (x > 0.3) & (x < 4.0)
+        keep = (x > self.min_x) & (x < self.max_x)
         points = points[keep]
 
-        _, first = np.unique(np.floor(points[:, :2] / 0.03), axis=0, return_index=True)
+        # one point per grid cell
+        cells = np.floor(points[:, :2] / self.cell)
+        _, first = np.unique(cells, axis=0, return_index=True)
         points = points[first]
 
         header = Header(stamp=msg.header.stamp, frame_id="base_link")
