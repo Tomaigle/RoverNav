@@ -1,7 +1,7 @@
 import math
 
 import rclpy
-from geometry_msgs.msg import Pose
+from geometry_msgs.msg import Pose, PoseStamped
 from nav2_msgs.action import NavigateToPose
 from rclpy.action import ActionClient  # pyright: ignore[reportPrivateImportUsage]
 from rclpy.node import Node
@@ -28,14 +28,28 @@ class LaneGoal(Node):
             self.declare_parameter("period", 1.0).get_parameter_value().double_value
         )
 
+        self.behavior_tree = (
+            self.declare_parameter("behavior_tree", "")
+            .get_parameter_value()
+            .string_value
+        )
+
+        self.update_pub = self.create_publisher(PoseStamped, "goal_update", 10)
+
+        self.sending = False
+        self.wanted = False
+
         self.follower = LaneFollower(width, lookahead)
 
         self.pts = None
         self.pts_time = None
         self.goal_handle = None
+
         self.tf = Buffer()
+
         self.listener = TransformListener(self.tf, self)
         self.client = ActionClient(self, NavigateToPose, "navigate_to_pose")
+
         self.create_subscription(
             PointCloud2, "/lines/points", self.on_points, qos_profile_sensor_data
         )
@@ -77,26 +91,35 @@ class LaneGoal(Node):
         goal.pose.header.stamp = self.get_clock().now().to_msg()
         goal.pose.pose = do_transform_pose(local, tf)
 
-        if not self.client.server_is_ready():
-            self.get_logger().warn("Nav2 not ready", throttle_duration_sec=2.0)
-            return
-
-        p = goal.pose.pose.position
-        self.get_logger().info(
-            f"goal map ({p.x:.2f}, {p.y:.2f}), "
-            f"ahead {target.x:.2f}, left {target.y:.2f}",
-            throttle_duration_sec=1.0,
-        )
-        self.client.send_goal_async(goal).add_done_callback(self.on_accepted)
+        self.wanted = True
+        if self.goal_handle is not None:
+            self.update_pub.publish(goal.pose)
+        elif not self.sending:
+            if not self.client.server_is_ready():
+                self.get_logger().warn("Nav2 not ready", throttle_duration_sec=2.0)
+                return
+            goal.behavior_tree = self.behavior_tree
+            self.sending = True
+            self.client.send_goal_async(goal).add_done_callback(self.on_accepted)
 
     def on_accepted(self, future):
+        self.sending = False
         handle = future.result()
-        if handle.accepted:
-            self.goal_handle = handle
-        else:
-            self.get_logger().warn("goal rejected by Nav2", throttle_duration_sec=2.0)
+        if not handle.accepted:
+            self.get_logger().warn("Goal rejected by nav2", throttle_duration_sec=2.0)
+            return
+        if not self.wanted:
+            handle.cancel_goal_async()
+            return
+        self.goal_handle = handle
+        handle.get_result_async().add_done_callback(lambda _: self.on_done(handle))
+
+    def on_done(self, handle):
+        if self.goal_handle is handle:
+            self.goal_handle = None
 
     def stop(self, why):
+        self.wanted = False
         self.get_logger().warn(why, throttle_duration_sec=2.0)
         if self.goal_handle is not None:
             self.goal_handle.cancel_goal_async()

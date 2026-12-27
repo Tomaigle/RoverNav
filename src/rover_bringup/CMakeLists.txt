@@ -5,7 +5,9 @@ find_package(ament_cmake REQUIRED)
 install(DIRECTORY
   launch
   config
+  behavior_trees
   DESTINATION share/${PROJECT_NAME})
+
 install(PROGRAMS scripts/sim.sh DESTINATION lib/${PROJECT_NAME})
 
 ament_package()

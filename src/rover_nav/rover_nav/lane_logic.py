@@ -11,6 +11,8 @@ class Target:
     heading: float
 
 
+# Black magic vodoo watching the point cloud and determining next goal with heading
+# only god and claude knew what is happening, pretty sure now it's down to god
 def walk_lane(pts, lookahead, half_width, step, slab):
     pos = np.zeros(2)
     heading = 0.0
