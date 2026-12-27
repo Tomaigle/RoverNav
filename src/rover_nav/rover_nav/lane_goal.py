@@ -1,6 +1,5 @@
 import math
 
-import numpy as np
 import rclpy
 from geometry_msgs.msg import Pose
 from nav2_msgs.action import NavigateToPose
@@ -15,66 +14,21 @@ from sensor_msgs_py import point_cloud2
 from tf2_geometry_msgs import do_transform_pose
 from tf2_ros import Buffer, TransformException, TransformListener  # pyright: ignore[reportAttributeAccessIssue]
 
-
-def walk_lane(pts, lookahead, half_width, step=0.25, slab=0.15):
-    pos = np.zeros(2)
-    heading = 0.0
-    travelled = 0.0
-    last_seen = 0.0
-
-    while travelled < lookahead - 1e-6:
-        fwd = np.array([math.cos(heading), math.sin(heading)])
-        left = np.array([-fwd[1], fwd[0]])
-        ahead = pos + step * fwd
-        rel = pts - ahead
-        along, side = rel @ fwd, rel @ left
-        near = side[(np.abs(along) < slab) & (np.abs(side) < 2 * half_width)]
-        l_hits, r_hits = near[near > 0], near[near <= 0]
-        shift = None
-
-        if len(l_hits) and len(r_hits):
-            l, r = l_hits.min(), r_hits.max()
-            if 1.4 * half_width < l - r < 2.6 * half_width:
-                half_width = 0.8 * half_width + 0.2 * (l - r) / 2
-                shift = (l + r) / 2
-
-        if shift is None and (len(l_hits) or len(r_hits)):
-            if len(l_hits) and (not len(r_hits) or l_hits.min() < -r_hits.max()):
-                shift = l_hits.min() - half_width
-            else:
-                shift = r_hits.max() + half_width
-
-        new = ahead
-
-        if shift is not None:
-            new = ahead + np.clip(shift, -0.6 * step, 0.6 * step) * left
-            last_seen = travelled
-        elif travelled - last_seen > 0.75:
-            break
-
-        d = new - pos
-        heading = math.atan2(d[1], d[0])
-        travelled += step
-        pos = new
-
-    if last_seen < 0.5:
-        return None
-
-    return float(pos[0]), float(pos[1]), heading, half_width
+from rover_nav.lane_logic import LaneFollower
 
 
 class LaneGoal(Node):
     def __init__(self):
         super().__init__("lane_goal")
-        self.lookahead = (
+        lookahead = (
             self.declare_parameter("lookahead", 1.5).get_parameter_value().double_value
         )
-        self.half_width = (
-            self.declare_parameter("width", 1.2).get_parameter_value().double_value / 2
-        )
-        self.period = (
+        width = self.declare_parameter("width", 1.2).get_parameter_value().double_value
+        period = (
             self.declare_parameter("period", 1.0).get_parameter_value().double_value
         )
+
+        self.follower = LaneFollower(width, lookahead)
 
         self.pts = None
         self.pts_time = None
@@ -85,7 +39,7 @@ class LaneGoal(Node):
         self.create_subscription(
             PointCloud2, "/lines/points", self.on_points, qos_profile_sensor_data
         )
-        self.create_timer(self.period, self.tick)
+        self.create_timer(period, self.tick)
 
     def on_points(self, msg):
         data = point_cloud2.read_points_numpy(msg, field_names=["x", "y"])
@@ -101,13 +55,10 @@ class LaneGoal(Node):
             self.stop("no line data")
             return
 
-        result = walk_lane(self.pts, self.lookahead, self.half_width)
-
-        if result is None:
+        target = self.follower.update(self.pts)
+        if target is None:
             self.stop("no lines ahead")
             return
-
-        x, y, heading, _ = result
 
         try:
             tf = self.tf.lookup_transform("map", "base_link", Time())
@@ -116,10 +67,10 @@ class LaneGoal(Node):
             return
 
         local = Pose()
-        local.position.x = x
-        local.position.y = y
-        local.orientation.z = math.sin(heading / 2)
-        local.orientation.w = math.cos(heading / 2)
+        local.position.x = target.x
+        local.position.y = target.y
+        local.orientation.z = math.sin(target.heading / 2)
+        local.orientation.w = math.cos(target.heading / 2)
 
         goal = NavigateToPose.Goal()
         goal.pose.header.frame_id = "map"
@@ -129,9 +80,11 @@ class LaneGoal(Node):
         if not self.client.server_is_ready():
             self.get_logger().warn("Nav2 not ready", throttle_duration_sec=2.0)
             return
+
         p = goal.pose.pose.position
         self.get_logger().info(
-            f"goal map ({p.x:.2f}, {p.y:.2f}), ahead {x:.2f}, left {y:.2f}",
+            f"goal map ({p.x:.2f}, {p.y:.2f}), "
+            f"ahead {target.x:.2f}, left {target.y:.2f}",
             throttle_duration_sec=1.0,
         )
         self.client.send_goal_async(goal).add_done_callback(self.on_accepted)
