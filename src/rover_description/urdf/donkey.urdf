@@ -6,21 +6,21 @@
       <origin xyz="0.1371 0 -0.0115" rpy="-0.018 0 1.5707" />
       <geometry>
         <mesh
-          filename="file:///home/bartek/Coding/ros2/rover_ws/rover_sim/models/donkey_ardu/meshes/BaseReduced.dae" />
+          filename="package://rover_sim/models/donkey_ardu/meshes/BaseReduced.dae" />
       </geometry>
     </visual>
     <visual>
       <origin xyz="0.1371 0 -0.0115" rpy="-0.018 0 1.5707" />
       <geometry>
         <mesh
-          filename="file:///home/bartek/Coding/ros2/rover_ws/rover_sim/models/donkey_ardu/meshes/TopReduced.dae" />
+          filename="package://rover_sim/models/donkey_ardu/meshes/TopReduced.dae" />
       </geometry>
     </visual>
     <visual>
       <origin xyz="0.05 0 0.106" rpy="0 0 0" />
       <geometry>
         <mesh
-          filename="file:///home/bartek/Coding/ros2/rover_ws/rover_sim/models/donkey_ardu/meshes/STL27L.dae" />
+          filename="package://rover_sim/models/donkey_ardu/meshes/STL27L.dae" />
       </geometry>
     </visual>
   </link>
@@ -73,7 +73,7 @@
       <origin rpy="0 0 3.14159" />
       <geometry>
         <mesh
-          filename="file:///home/bartek/Coding/ros2/rover_ws/rover_sim/models/donkey_ardu/meshes/Wheel.dae" />
+          filename="package://rover_sim/models/donkey_ardu/meshes/Wheel.dae" />
       </geometry>
     </visual>
   </link>
@@ -95,7 +95,7 @@
     <visual>
       <geometry>
         <mesh
-          filename="file:///home/bartek/Coding/ros2/rover_ws/rover_sim/models/donkey_ardu/meshes/Wheel.dae" />
+          filename="package://rover_sim/models/donkey_ardu/meshes/Wheel.dae" />
       </geometry>
     </visual>
   </link>
@@ -111,7 +111,7 @@
       <origin rpy="0 0 3.14159" />
       <geometry>
         <mesh
-          filename="file:///home/bartek/Coding/ros2/rover_ws/rover_sim/models/donkey_ardu/meshes/Wheel.dae" />
+          filename="package://rover_sim/models/donkey_ardu/meshes/Wheel.dae" />
       </geometry>
     </visual>
   </link>
@@ -126,7 +126,7 @@
     <visual>
       <geometry>
         <mesh
-          filename="file:///home/bartek/Coding/ros2/rover_ws/rover_sim/models/donkey_ardu/meshes/Wheel.dae" />
+          filename="package://rover_sim/models/donkey_ardu/meshes/Wheel.dae" />
       </geometry>
     </visual>
   </link>

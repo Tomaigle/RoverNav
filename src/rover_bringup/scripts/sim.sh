@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # usage: sim.sh start [world] | stop | attach     (run inside ros2-jazzy)
 # world: donkey_flat (default) | any .sdf name in rover_sim or ardupilot_gazebo worlds ;  HEADLESS=1 for no GUI
-W=/home/bartek/Coding/ros2/rover_ws/rover_sim
+W=/home/bartek/Coding/ros2/rover_ws/src/rover_sim
 WS=/home/bartek/Coding/ros2/rover_ws
 AG=/home/bartek/Coding/ros2/ardupilot_gazebo
 AP=/home/bartek/Coding/ros2/ardupilot
@@ -41,8 +41,8 @@ attach) exec tmux attach -t $S ;;
 esac
 
 stop
-[ -f $W/launch/sim.launch.py ] || {
-  echo "missing $W/launch/sim.launch.py"
+[ -f $WS/install/rover_bringup/share/rover_bringup/launch/sim.launch.py ] || {
+  echo "rover_bringup not built"
   exit 1
 }
 f=$W/worlds/$world.sdf
@@ -86,7 +86,7 @@ echo "sitl up"
 # --- ROS nodes: bridges, TF, MAVROS, robot model, common.launch.py ---
 tmux new-window -t $S -n ros /bin/bash
 sleep 1
-tmux send-keys -t $S:ros "$src; source $WS/install/setup.bash; ros2 launch $W/launch/sim.launch.py" Enter
+tmux send-keys -t $S:ros "$src; source $WS/install/setup.bash; ros2 launch rover_bringup sim.launch.py" Enter
 
 tmux new-window -t $S -n rates /bin/bash
 sleep 10
