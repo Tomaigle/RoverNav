@@ -13,11 +13,14 @@ def share(package, *path):
 
 def generate_launch_description():
     use_sim_time = LaunchConfiguration("use_sim_time")
+    vehicle = LaunchConfiguration("vehicle")
     sim_time = {"use_sim_time": use_sim_time}
+    rover_params = share("rover_bringup", "config", [vehicle, "_rover.yaml"])
 
     return LaunchDescription(
         [
             DeclareLaunchArgument("use_sim_time", default_value="false"),
+            DeclareLaunchArgument("vehicle", default_value="rc"),
             DeclareLaunchArgument("fcu_url"),
             IncludeLaunchDescription(
                 XMLLaunchDescriptionSource(share("mavros", "launch", "apm.launch")),
@@ -33,7 +36,7 @@ def generate_launch_description():
                 package="rover_vehicle",
                 executable="vehicle_node",
                 output="screen",
-                parameters=[sim_time],
+                parameters=[rover_params, sim_time],
             ),
             Node(
                 package="tf2_ros",
@@ -46,13 +49,16 @@ def generate_launch_description():
                 package="rover_perception",
                 executable="line_detector",
                 output="screen",
-                parameters=[use_sim_time],
+                parameters=[rover_params, sim_time],
             ),
             IncludeLaunchDescription(
                 PythonLaunchDescriptionSource(
-                    share("rover_nav", "launch", "nav.launch.py")
+                    share("rover_bringup", "launch", "nav.launch.py")
                 ),
-                launch_arguments={"use_sim_time": use_sim_time}.items(),
+                launch_arguments={
+                    "use_sim_time": use_sim_time,
+                    "vehicle": vehicle,
+                }.items(),
             ),
         ]
     )

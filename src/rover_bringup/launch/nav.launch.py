@@ -7,7 +7,11 @@ from launch_ros.substitutions import FindPackageShare
 
 def generate_launch_description():
     params = PathJoinSubstitution(
-        [FindPackageShare("rover_nav"), "config", "nav2_params.yaml"]
+        [
+            FindPackageShare("rover_bringup"),
+            "config",
+            [LaunchConfiguration("vehicle"), "_nav2.yaml"],
+        ]
     )
     nav2 = PathJoinSubstitution(
         [FindPackageShare("nav2_bringup"), "launch", "navigation_launch.py"]
@@ -15,6 +19,7 @@ def generate_launch_description():
     return LaunchDescription(
         [
             DeclareLaunchArgument("use_sim_time", default_value="false"),
+            DeclareLaunchArgument("vehicle", default_value="rc"),
             DeclareLaunchArgument("params_file", default_value=params),
             IncludeLaunchDescription(
                 PythonLaunchDescriptionSource(nav2),

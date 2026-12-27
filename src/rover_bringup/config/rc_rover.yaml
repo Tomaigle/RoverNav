@@ -1,0 +1,21 @@
+rover_vehicle:
+  ros__parameters:
+    odom_timeout: 1.0
+    state_timeout: 3.0
+    battery_timeout: 5.0
+    state_publish_rate_hz: 10.0
+
+line_detector:
+  ros__parameters:
+    s_max: 60
+    v_min: 180
+    min_x: 0.3
+    max_x: 4.0
+    cell: 0.03
+    ground_z: 0.0
+
+lane_goal:
+  ros__parameters:
+    lookahead: 1.5
+    width: 1.2
+    period: 1.0

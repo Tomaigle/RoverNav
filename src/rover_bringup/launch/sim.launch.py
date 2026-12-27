@@ -2,19 +2,21 @@ from pathlib import Path
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
 
 def generate_launch_description():
     description = Path(get_package_share_directory("rover_description"))
     urdf = (description / "urdf" / "donkey.urdf").read_text()
-    common = Path(get_package_share_directory("rover_bringup")) / "launch"
+    bringup = Path(get_package_share_directory("rover_bringup")) / "launch"
     sim_time = {"use_sim_time": True}
 
     return LaunchDescription(
         [
+            DeclareLaunchArgument("vehicle", default_value="rc"),
             Node(
                 package="ros_gz_bridge",
                 executable="parameter_bridge",
@@ -50,9 +52,10 @@ def generate_launch_description():
                 parameters=[{"robot_description": urdf}, sim_time],
             ),
             IncludeLaunchDescription(
-                PythonLaunchDescriptionSource(str(common / "common.launch.py")),
+                PythonLaunchDescriptionSource(str(bringup / "common.launch.py")),
                 launch_arguments={
                     "use_sim_time": "true",
+                    "vehicle": LaunchConfiguration("vehicle"),
                     "fcu_url": "udp://127.0.0.1:14551@",
                 }.items(),
             ),
