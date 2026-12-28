@@ -3,6 +3,7 @@ import math
 import rclpy
 from geometry_msgs.msg import Pose, PoseStamped
 from nav2_msgs.action import NavigateToPose
+from nav_msgs.msg import Odometry
 from rclpy.action import ActionClient  # pyright: ignore[reportPrivateImportUsage]
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
@@ -17,6 +18,7 @@ from vision_msgs.msg import Detection3DArray  # pyright: ignore[reportAttributeA
 
 from rover_nav.lane_logic import LaneFollower
 from rover_nav.mission import Mission
+from rover_nav.stops import SignTracker
 
 
 # TODO: yeet most of the params as ros2 params in yaml
@@ -55,20 +57,27 @@ class LaneGoal(Node):
 
         self.mission = Mission()
 
-        self.stop_distance = 1.5
-        self.dedupe_radius = 1.5
-        self.cooldown_s = 5.0
+        self.create_subscription(
+            PointCloud2, "/lines/points", self.on_points, qos_profile_sensor_data
+        )
 
-        self.latched_signs: list[dict[str, float]] = []
+        self.tracker = SignTracker()
+        self.speed = math.inf
+        self.period = period
+        self.last_goal_time = 0.0
 
         self.create_subscription(
             Detection3DArray, "signs/detections", self.on_detections, 10
         )
 
         self.create_subscription(
-            PointCloud2, "/lines/points", self.on_points, qos_profile_sensor_data
+            Odometry, "/odom", self.on_odom, qos_profile_sensor_data
         )
-        self.create_timer(period, self.tick)
+
+        self.create_timer(0.1, self.tick)
+
+    def on_odom(self, msg):
+        self.speed = abs(msg.twist.twist.linear.x)
 
     def on_points(self, msg):
         data = point_cloud2.read_points_numpy(msg, field_names=["x", "y"])
@@ -76,7 +85,6 @@ class LaneGoal(Node):
         self.pts_time = self.get_clock().now()
 
     def on_detections(self, msg):
-        now_s = self.get_clock().now().nanoseconds / 1e9
         for det in msg.detections:
             if not det.results or det.results[0].hypothesis.class_id != "stop_sign":
                 continue
@@ -90,20 +98,7 @@ class LaneGoal(Node):
             pose_map = do_transform_pose(pose=det.bbox.center, transform=tf_map_src)
             sx, sy = pose_map.position.x, pose_map.position.y
 
-            matched = None
-            for s in self.latched_signs:
-                if math.hypot(s["x"] - sx, s["y"] - sy) <= self.dedupe_radius:
-                    matched = s
-                    break
-
-            if matched is None:
-                self.latched_signs.append(
-                    {"x": sx, "y": sy, "last_seen": now_s, "cleared_until": 0.0}
-                )
-            else:
-                matched["x"] = 0.7 * matched["x"] + 0.3 * sx
-                matched["y"] = 0.7 * matched["y"] + 0.3 * sy
-                matched["last_seen"] = now_s
+            self.tracker.observe(sx, sy)
 
     def tick(self):
         target = None
@@ -115,35 +110,33 @@ class LaneGoal(Node):
             target = self.follower.update(self.pts)
 
         now = self.get_clock().now().nanoseconds / 1e9
+
         tf_map_base = None
+        stop = None
         try:
             tf_map_base = self.tf.lookup_transform("map", "base_link", Time())
-            rx = tf_map_base.transform.translation.x
-            ry = tf_map_base.transform.translation.y
-
-            for idx, s in enumerate(self.latched_signs):
-                dist = math.hypot(s["x"] - rx, s["y"] - ry)
-                if now >= s["cleared_until"] and dist <= self.stop_distance:
-                    self.mission.trigger_stop(idx, now)
-                    s["cleared_until"] = (
-                        now + self.mission.stop_duration + self.cooldown_s
-                    )
-                    break
+            t = tf_map_base.transform.translation
+            q = tf_map_base.transform.rotation
+            yaw = math.atan2(
+                2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z)
+            )
+            stop = self.tracker.ahead(t.x, t.y, yaw)
         except TransformException as e:
             self.get_logger().warn(str(e), throttle_duration_sec=2.0)
 
-        command = self.mission.update(target, now)
+        previous = self.mission.state
+        command = self.mission.update(target, now, stop, self.speed)
+        if self.mission.state != previous:
+            self.get_logger().info(f"{previous.name} -> {self.mission.state.name}")
+        if command.done_sign is not None:
+            self.tracker.mark_done(command.done_sign)
 
         if command.target is None:
             self.stop(self.mission.state.name)
             return
 
         if tf_map_base is None:
-            try:
-                tf_map_base = self.tf.lookup_transform("map", "base_link", Time())
-            except TransformException as e:
-                self.get_logger().warn(str(e), throttle_duration_sec=2.0)
-                return
+            return
 
         local = Pose()
         local.position.x = command.target.x
@@ -158,7 +151,9 @@ class LaneGoal(Node):
 
         self.wanted = True
         if self.goal_handle is not None:
-            self.update_pub.publish(goal.pose)
+            if now - self.last_goal_time >= self.period:
+                self.update_pub.publish(goal.pose)
+                self.last_goal_time = now
         elif not self.sending:
             if not self.client.server_is_ready():
                 self.get_logger().warn("Nav2 not ready", throttle_duration_sec=2.0)

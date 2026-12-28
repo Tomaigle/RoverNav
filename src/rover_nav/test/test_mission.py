@@ -24,34 +24,26 @@ def test_stopped_before_first_target():
     assert m.state == State.IDLE
 
 
-def test_stop_triggers_waiting_and_blocks_target():
+def test_approaching():
     m = Mission()
-    m.stop_duration = 5.0
+    assert m.update(T, 10.0, stop=(0, 1.5), speed=0.5).target == T
+    assert m.state == State.APPROACHING
 
-    m.trigger_stop(0, 10.0)
-    assert m.state == State.WAITING
-    assert m.update(T, 14.9).target is None
+
+def test_timer_waits_for_standstill():
+    m = Mission(stop_duration=3.0)
+    assert m.update(T, 10.0, stop=(0, 0.4), speed=0.5).target is None
+    m.update(T, 20.0, stop=(0, 0.3), speed=0.3)
     assert m.state == State.WAITING
 
-    assert m.update(T, 15.0).target == T
+
+def test_full_stop():
+    m = Mission(stop_duration=3.0)
+    m.update(T, 10.0, stop=(0, 0.4), speed=0.5)
+    m.update(T, 11.0, stop=(0, 0.3), speed=0.0)
+    assert m.update(T, 13.9, stop=(0, 0.3)).target is None
+
+    command = m.update(T, 14.0, stop=(0, 0.3))
+    assert command.target == T
+    assert command.done_sign == 0
     assert m.state == State.DRIVING
-
-
-def test_retrigger_same_sign_does_not_extend():
-    m = Mission()
-    m.stop_duration = 5.0
-
-    m.trigger_stop(0, 10.0)
-    until = m.stop_until
-    m.trigger_stop(0, 12.0)
-    assert m.stop_until == until
-
-
-def test_different_sign_resets_stop_timer():
-    m = Mission()
-    m.stop_duration = 5.0
-
-    m.trigger_stop(0, 10.0)
-    m.trigger_stop(1, 12.0)
-    assert m.active_sign_idx == 1
-    assert m.stop_until == 17.0
