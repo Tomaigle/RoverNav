@@ -5,7 +5,8 @@ from rover_nav.lane_logic import Target
 
 
 class State(Enum):
-    STOPPED = auto()
+    IDLE = auto()
+    WAITING = auto()
     DRIVING = auto()
     LOST = auto()
 
@@ -17,7 +18,7 @@ class Command:
 
 class Mission:
     def __init__(self, lost_timeout: float = 1.0) -> None:
-        self.state = State.STOPPED
+        self.state = State.IDLE
         self.lost_after_s = lost_timeout
         self.last_command_time = 0.0
         self.last_target = None
@@ -30,7 +31,7 @@ class Mission:
             return Command(target)
 
         if self.last_target is None:
-            self.state = State.STOPPED
+            self.state = State.IDLE
             return Command(None)
 
         if now - self.last_command_time >= self.lost_after_s:

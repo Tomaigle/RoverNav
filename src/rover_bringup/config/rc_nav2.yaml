@@ -225,7 +225,7 @@ planner_server:
     costmap_update_timeout: 1.0
     GridBased:
       plugin: "nav2_smac_planner::SmacPlannerHybrid"
-      motion_model_for_search: "REEDS_SHEPP"
+      motion_model_for_search: "DUBIN"
       minimum_turning_radius: 0.4
       reverse_penalty: 2.0
       downsample_costmap: false
