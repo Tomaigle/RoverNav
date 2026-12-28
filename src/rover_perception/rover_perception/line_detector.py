@@ -12,6 +12,7 @@ from std_msgs.msg import Header
 from tf2_ros import Buffer, TransformException, TransformListener  # pyright: ignore
 
 
+# TODO: change this to more robust model
 def whiteMask(bgr, s_max, v_min):
     hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
     lower_white = np.array([0, 0, v_min])

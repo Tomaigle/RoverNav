@@ -24,6 +24,7 @@ setup(
     entry_points={
         "console_scripts": [
             "line_detector = rover_perception.line_detector:main",
+            "fake_sign_detector = rover_perception.fake_sign_detector:main",
         ],
     },
 )

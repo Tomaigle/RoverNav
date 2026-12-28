@@ -1,0 +1,4 @@
+{
+  "typeCheckingMode": "standard",
+  "extraPaths": ["src/rover_nav"]
+}
