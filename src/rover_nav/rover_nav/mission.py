@@ -23,7 +23,24 @@ class Mission:
         self.last_command_time = 0.0
         self.last_target = None
 
+        self.stop_until = None
+        self.active_sign_idx = None
+        self.stop_duration = 5.0
+
+    def trigger_stop(self, sign_idx: int, now: float) -> None:
+        if self.active_sign_idx == sign_idx and self.stop_until is not None:
+            return
+        self.active_sign_idx = sign_idx
+        self.stop_until = now + self.stop_duration
+        self.state = State.WAITING
+
     def update(self, target: Target | None, now: float) -> Command:
+        if self.stop_until is not None:
+            if now < self.stop_until:
+                self.state = State.WAITING
+                return Command(None)
+            self.stop_until = None
+
         if target is not None:
             self.last_target = target
             self.last_command_time = now

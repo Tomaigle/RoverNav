@@ -3,13 +3,13 @@ import math
 import rclpy
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
+from rclpy.utilities import try_shutdown
 from vision_msgs.msg import Detection3D, Detection3DArray, ObjectHypothesisWithPose
 
 SIGNS = [(5.0, -1.0), (11.0, 9.0)]
 
 
 def visible_pos(rov_x, rov_y, yaw, sign, max_range, hfov):
-    c, s = math.cos(-yaw), math.sin(-yaw)
     dx = sign[0] - rov_x
     dy = sign[1] - rov_y
 
@@ -37,7 +37,7 @@ class FakeSignDetector(Node):
         self.max_range = 6.0
         self.hfov = math.radians(70)
         self.pub = self.create_publisher(Detection3DArray, "signs/detections", 10)
-        self.create_subscription(Odometry, "ground_truth/odom", self.on_odom, 10)
+        self.create_subscription(Odometry, "/ground_truth/odom", self.on_odom, 10)
 
     def on_odom(self, msg):
         p, q = msg.pose.pose.position, msg.pose.pose.orientation
@@ -77,7 +77,14 @@ class FakeSignDetector(Node):
 
 def main():
     rclpy.init()
-    rclpy.spin(FakeSignDetector())
+    node = FakeSignDetector()
+    try:
+        rclpy.spin(node)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        node.destroy_node()
+        try_shutdown()
 
 
 if __name__ == "__main__":
