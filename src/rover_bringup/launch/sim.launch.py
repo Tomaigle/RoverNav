@@ -26,6 +26,7 @@ def generate_launch_description():
                     "/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock",
                     "/oak/rgb/image@sensor_msgs/msg/Image[gz.msgs.Image",
                     "/oak/rgb/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo",
+                    "/ground_truth/odom@nav_msgs/msg/Odometry[gz.msgs.Odometry",
                 ],
                 remappings=[("/oak/rgb/image", "/oak/rgb/image_raw")],
             ),

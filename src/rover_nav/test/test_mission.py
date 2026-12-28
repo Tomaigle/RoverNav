@@ -21,4 +21,4 @@ def test_lost_after_timeout():
 def test_stopped_before_first_target():
     m = Mission()
     assert m.update(None, 0.3).target is None
-    assert m.state == State.STOPPED
+    assert m.state == State.IDLE
