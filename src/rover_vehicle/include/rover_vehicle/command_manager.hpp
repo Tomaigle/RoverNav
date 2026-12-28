@@ -11,7 +11,8 @@ class CommandManager {
 public:
   CommandManager(
     MavrosBackend & backend, VehicleStateCache & cache,
-    AckermannParams params, double cmd_timeout_s);
+    AckermannParams params, double cmd_timeout_s, rclcpp::Logger logger,
+    rclcpp::Clock::SharedPtr clock);
 
   void set_command(double speed, double yaw_rate);
 
@@ -22,6 +23,8 @@ private:
   VehicleStateCache & cache_;
   AckermannParams params_;
   double cmd_timeout_s_;
+  rclcpp::Logger logger_;
+  rclcpp::Clock::SharedPtr clock_;
 
   Stamped<VehicleCmd> last_cmd_{};
 };

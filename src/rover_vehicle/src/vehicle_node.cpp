@@ -46,7 +46,7 @@ void VehicleNode::load_parameters()
 VehicleNode::VehicleNode(const rclcpp::NodeOptions & options)
 : Node("vehicle", options), cache_(read_timeouts()), backend_(*this),
   cmd_mgr_(backend_, cache_, AckermannParams{0.2255, 0.6, 1.0, -0.5, 0.05},
-    0.5)
+    0.5, get_logger(), get_clock())
 {
   load_parameters();
 
