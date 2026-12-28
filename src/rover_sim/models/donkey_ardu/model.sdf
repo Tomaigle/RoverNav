@@ -1,4 +1,5 @@
 <?xml version="1.0"?>
+<!-- TODO: change this to actaull rover model -->
 <sdf version="1.8">
   <model name="donkey">
 
