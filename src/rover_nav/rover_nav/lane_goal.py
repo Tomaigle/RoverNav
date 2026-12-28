@@ -15,6 +15,7 @@ from tf2_geometry_msgs import do_transform_pose
 from tf2_ros import Buffer, TransformException, TransformListener  # pyright: ignore[reportAttributeAccessIssue]
 
 from rover_nav.lane_logic import LaneFollower
+from rover_nav.mission import Mission
 
 
 class LaneGoal(Node):
@@ -50,6 +51,8 @@ class LaneGoal(Node):
         self.listener = TransformListener(self.tf, self)
         self.client = ActionClient(self, NavigateToPose, "navigate_to_pose")
 
+        self.mission = Mission()
+
         self.create_subscription(
             PointCloud2, "/lines/points", self.on_points, qos_profile_sensor_data
         )
@@ -61,17 +64,19 @@ class LaneGoal(Node):
         self.pts_time = self.get_clock().now()
 
     def tick(self):
+        target = None
         if (
-            self.pts is None
-            or self.pts_time is None
-            or (self.get_clock().now() - self.pts_time).nanoseconds > 1e9
+            self.pts is not None
+            and self.pts_time is not None
+            and (self.get_clock().now() - self.pts_time).nanoseconds <= 1e9
         ):
-            self.stop("no line data")
-            return
+            target = self.follower.update(self.pts)
 
-        target = self.follower.update(self.pts)
-        if target is None:
-            self.stop("no lines ahead")
+        now = self.get_clock().now().nanoseconds / 1e9
+        command = self.mission.update(target, now)
+
+        if command.target is None:
+            self.stop(self.mission.state.name)
             return
 
         try:
@@ -81,10 +86,10 @@ class LaneGoal(Node):
             return
 
         local = Pose()
-        local.position.x = target.x
-        local.position.y = target.y
-        local.orientation.z = math.sin(target.heading / 2)
-        local.orientation.w = math.cos(target.heading / 2)
+        local.position.x = command.target.x
+        local.position.y = command.target.y
+        local.orientation.z = math.sin(command.target.heading / 2)
+        local.orientation.w = math.cos(command.target.heading / 2)
 
         goal = NavigateToPose.Goal()
         goal.pose.header.frame_id = "map"
