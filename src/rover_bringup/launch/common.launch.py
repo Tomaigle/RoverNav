@@ -1,14 +1,92 @@
+from pathlib import Path
+
+import yaml
+from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.actions import (
+    DeclareLaunchArgument,
+    IncludeLaunchDescription,
+    OpaqueFunction,
+)
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
 from launch_xml.launch_description_sources import XMLLaunchDescriptionSource
 
+FLAGS = ("nav", "lines", "lane_goal", "signs")
+
 
 def share(package, *path):
     return PathJoinSubstitution([FindPackageShare(package), *path])
+
+
+def resolve_flags(context):
+    path = Path(get_package_share_directory("rover_bringup")) / "config" / "modes.yaml"
+    modes = yaml.safe_load(path.read_text())
+    mode = LaunchConfiguration("mode").perform(context)
+
+    if mode not in modes:
+        raise RuntimeError(f"unknown mode '{mode}', have: {', '.join(modes)}")
+
+    flags = {name: bool(modes[mode].get(name, False)) for name in FLAGS}
+
+    for name in FLAGS:
+        value = LaunchConfiguration(name).perform(context).lower()
+
+        if value not in ("", "true", "false"):
+            raise RuntimeError(f"{name} must be true or false, got '{value}'")
+
+        if value:
+            flags[name] = value == "true"
+
+    if flags["lane_goal"] and not (flags["nav"] and flags["lines"]):
+        raise RuntimeError("lane_goal needs nav and lines")
+
+    return flags
+
+
+def setup(context):
+    flags = resolve_flags(context)
+    use_sim_time = LaunchConfiguration("use_sim_time")
+    vehicle = LaunchConfiguration("vehicle")
+    rover_params = share("rover_bringup", "config", [vehicle, "_rover.yaml"])
+
+    def rover_node(package, executable):
+        return Node(
+            package=package,
+            executable=executable,
+            output="screen",
+            parameters=[rover_params, {"use_sim_time": use_sim_time}],
+        )
+
+    actions = []
+    if flags["lines"]:
+        actions.append(rover_node("rover_perception", "line_detector"))
+
+    if (
+        flags["signs"]
+        and LaunchConfiguration("signs_source").perform(context) == "fake"
+    ):
+        actions.append(rover_node("rover_perception", "fake_detector"))
+
+    if flags["lane_goal"]:
+        actions.append(rover_node("rover_nav", "lane_goal"))
+
+    if flags["nav"]:
+        actions.append(
+            IncludeLaunchDescription(
+                PythonLaunchDescriptionSource(
+                    share("rover_bringup", "launch", "nav.launch.py")
+                ),
+                launch_arguments={
+                    "use_sim_time": use_sim_time,
+                    "vehicle": vehicle,
+                    "log_level": "warn",
+                }.items(),
+            )
+        )
+    return actions
 
 
 def generate_launch_description():
@@ -22,6 +100,9 @@ def generate_launch_description():
             DeclareLaunchArgument("use_sim_time", default_value="false"),
             DeclareLaunchArgument("vehicle", default_value="rc"),
             DeclareLaunchArgument("fcu_url"),
+            DeclareLaunchArgument("mode", default_value="nav"),
+            DeclareLaunchArgument("signs_source", default_value="none"),
+            *[DeclareLaunchArgument(name, default_value="") for name in FLAGS],
             IncludeLaunchDescription(
                 XMLLaunchDescriptionSource(share("mavros", "launch", "apm.launch")),
                 launch_arguments={"fcu_url": LaunchConfiguration("fcu_url")}.items(),
@@ -45,21 +126,6 @@ def generate_launch_description():
                 arguments=["--frame-id", "map", "--child-frame-id", "odom"],
                 parameters=[sim_time],
             ),
-            Node(
-                package="rover_perception",
-                executable="line_detector",
-                output="screen",
-                parameters=[rover_params, sim_time],
-            ),
-            IncludeLaunchDescription(
-                PythonLaunchDescriptionSource(
-                    share("rover_bringup", "launch", "nav.launch.py")
-                ),
-                launch_arguments={
-                    "use_sim_time": use_sim_time,
-                    "vehicle": vehicle,
-                    "log_level": "warn",
-                }.items(),
-            ),
+            OpaqueFunction(function=setup),
         ]
     )

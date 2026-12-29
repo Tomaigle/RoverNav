@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# usage: sim.sh start [world] | stop | attach     (run inside ros2-jazzy)
-# world: donkey_flat (default) | any .sdf name in rover_sim or ardupilot_gazebo worlds ;  HEADLESS=1 for no GUI
+
 W=/home/bartek/Coding/ros2/rover_ws/src/rover_sim
 WS=/home/bartek/Coding/ros2/rover_ws
 AG=/home/bartek/Coding/ros2/ardupilot_gazebo
 AP=/home/bartek/Coding/ros2/ardupilot
 S=rover
+
 cmd=${1:-start}
 world=${2:-donkey_flat}
 
@@ -16,6 +16,7 @@ stop() {
     sleep 3
     tmux kill-session -t $S
   }
+
   pkill -f ardurover
   pkill -f mavproxy
   pkill -f "gz sim"
@@ -28,10 +29,13 @@ stop() {
   pkill -f common.launch.py
   pkill -f odom_node
   pkill -f vehicle_node
+  pkill -f lib/rover_perception/
+  pkill -f lib/rover_nav/
   pkill -f /opt/ros/jazzy/lib/nav2_
   pkill rviz2
   sleep 1
 }
+
 case $cmd in
 stop)
   stop
@@ -45,19 +49,24 @@ stop
   echo "rover_bringup not built"
   exit 1
 }
+
 f=$W/worlds/$world.sdf
+
 [ -f "$f" ] || f=$AG/worlds/$world.sdf
 [ -f "$f" ] || {
   echo "world $world not found"
   exit 1
 }
+
 wn=$(grep -o '<world name="[^"]*"' "$f" | head -1 | cut -d'"' -f2)
 gzflag=-r
+
 [ "${HEADLESS:-0}" = 1 ] && gzflag="-r -s"
 src="source /opt/ros/jazzy/setup.bash"
 
 tmux new-session -d -s $S -n gz /bin/bash
 sleep 1
+
 tmux send-keys -t $S:gz "$src; export GZ_SIM_RESOURCE_PATH=$W/models:$W/worlds:$AG/models:$AG/worlds:\$GZ_SIM_RESOURCE_PATH; gz sim -v4 $gzflag $f" Enter
 for i in $(seq 60); do
   timeout 2 gz topic -e -t /world/$wn/stats -n 1 >/dev/null 2>&1 && break
@@ -86,7 +95,7 @@ echo "sitl up"
 # --- ROS nodes: bridges, TF, MAVROS, robot model, common.launch.py ---
 tmux new-window -t $S -n ros /bin/bash
 sleep 1
-tmux send-keys -t $S:ros "$src; source $WS/install/setup.bash; ros2 launch rover_bringup sim.launch.py" Enter
+tmux send-keys -t $S:ros "$src; source $WS/install/setup.bash; ros2 launch rover_bringup sim.launch.py mode:=${MODE:-nav} ${*:3}" Enter
 
 tmux new-window -t $S -n rates /bin/bash
 sleep 10
@@ -100,4 +109,4 @@ if [ "${HEADLESS:-0}" != 1 ]; then
   tmux send-keys -t $S:rviz "$src; source $WS/install/setup.bash; rviz2 -d $RVIZ_CFG --ros-args -p use_sim_time:=true" Enter
 fi
 
-echo "all up: sim.sh attach   (ctrl-b n = next window)"
+echo "all up"

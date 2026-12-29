@@ -14,9 +14,13 @@ def generate_launch_description():
     bringup = Path(get_package_share_directory("rover_bringup")) / "launch"
     sim_time = {"use_sim_time": True}
 
+    forwarded = ("vehicle", "mode", "nav", "lines", "lane_goal", "signs")
+
     return LaunchDescription(
         [
             DeclareLaunchArgument("vehicle", default_value="rc"),
+            DeclareLaunchArgument("mode", default_value="nav"),
+            *[DeclareLaunchArgument(n, default_value="") for n in forwarded[2:]],
             Node(
                 package="ros_gz_bridge",
                 executable="parameter_bridge",
@@ -56,7 +60,8 @@ def generate_launch_description():
                 PythonLaunchDescriptionSource(str(bringup / "common.launch.py")),
                 launch_arguments={
                     "use_sim_time": "true",
-                    "vehicle": LaunchConfiguration("vehicle"),
+                    **{n: LaunchConfiguration(n) for n in forwarded},
+                    "signs_source": "fake",
                     "fcu_url": "udp://127.0.0.1:14551@",
                 }.items(),
             ),
