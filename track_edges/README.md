@@ -21,6 +21,7 @@ The line memory then combines consecutive frames: it averages nearby measurement
 |---|---|---|
 | `edge_detector_node.py` | `/image_raw`, `/camera_info` | `/track_edges` (PointCloud2), `/track_edges_image` (preview) |
 | `line_memory_node.py` | `/track_edges`, `/image_raw`, `/odom` (optional) | `/track_edges_memory` (PointCloud2), `/track_edges_memory_overlay` (overlay), `/track_edges_memory_top_view` (top view) |
+| `closed_branch_node.py` | `lines` (PointCloud2), `scan`, `odom` (optional) | `lines_filtered` (PointCloud2); drops edge points hidden behind a barrier and adds the barrier as an edge |
 
 Cloud points are in `base_link`: x forward, y left, in metres. The field `side` is 1 for the left edge and -1 for the right one.
 
@@ -35,6 +36,9 @@ Cloud points are in `base_link`: x forward, y left, in metres. The field `side` 
 | `point_densify.py` | adds points every 10 cm so Nav2 sees a continuous boundary |
 | `line_memory_node.py` | ROS 2 node of the line memory |
 | `line_memory.py` | memory logic (no ROS) |
+| `closed_branch_node.py` | ROS 2 node of the closed branch monitor (not yet run on ROS) |
+| `closed_branch.py` | closed branch logic (no ROS) |
+| `tests/test_closed_branch.py` | checks the closed branch logic for both turn directions |
 | `tests/video_publisher.py` | stands in for a camera by publishing a video file |
 | `tests/label_edges.py` | manual labelling of the true edges |
 | `tests/evaluate.py` | precision, recall and error against the labels |
