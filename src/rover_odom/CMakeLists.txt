@@ -25,6 +25,14 @@ if(BUILD_TESTING)
 endif()
 
 add_executable(odom_node src/odom_node.cpp)
-ament_target_dependencies(odom_node rclcpp nav_msgs geometry_msgs tf2_ros)
+
+ament_target_dependencies(
+  odom_node
+  rclcpp
+  nav_msgs
+  geometry_msgs
+  tf2_ros
+)
+
 install(TARGETS odom_node DESTINATION lib/${PROJECT_NAME})
 ament_package()

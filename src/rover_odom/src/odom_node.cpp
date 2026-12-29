@@ -15,10 +15,12 @@ class OdomNode : public rclcpp::Node {
   using Tfbd = tf2_ros::TransformBroadcaster;
 
 public:
-  OdomNode() : Node("odom") {
+  OdomNode()
+  : Node("odom")
+  {
     sub_ = create_subscription<NavOdom>(
         "/mavros/local_position/odom", rclcpp::SensorDataQoS(),
-        [this](NavOdom::SharedPtr msg) { odom_cb(msg); });
+      [this](NavOdom::SharedPtr msg) {odom_cb(msg);});
 
     pub_ = create_publisher<NavOdom>("/odom", 10);
 
@@ -30,7 +32,8 @@ private:
   rclcpp::Publisher<NavOdom>::SharedPtr pub_;
   std::unique_ptr<Tfbd> tf_;
 
-  void odom_cb(const NavOdom::SharedPtr &msg) {
+  void odom_cb(const NavOdom::SharedPtr & msg)
+  {
     NavOdom out = *msg;
     out.header.stamp = now();
     out.header.frame_id = "odom";
@@ -40,7 +43,8 @@ private:
     publish_tf(out);
   }
 
-  void publish_tf(const NavOdom &out) {
+  void publish_tf(const NavOdom & out)
+  {
     geometry_msgs::msg::TransformStamped t;
     t.header = out.header;
     t.child_frame_id = out.child_frame_id;
@@ -54,7 +58,8 @@ private:
   }
 };
 
-int main(int argc, char *argv[]) {
+int main(int argc, char *argv[])
+{
   rclcpp::init(argc, argv);
   rclcpp::spin(std::make_shared<OdomNode>());
   rclcpp::shutdown();

@@ -5,21 +5,26 @@
 #include "rover_vehicle/timing.hpp"
 #include "rover_vehicle/vehicle_state.hpp"
 
-namespace rover_vehicle {
+namespace rover_vehicle
+{
 class CommandManager {
 public:
-  CommandManager(MavrosBackend &backend, VehicleStateCache &cache,
-                 AckermannParams params, double cmd_timeout_s);
+  CommandManager(
+    MavrosBackend & backend, VehicleStateCache & cache,
+    AckermannParams params, double cmd_timeout_s, rclcpp::Logger logger,
+    rclcpp::Clock::SharedPtr clock);
 
   void set_command(double speed, double yaw_rate);
 
   void update();
 
 private:
-  MavrosBackend &backend_;
-  VehicleStateCache &cache_;
+  MavrosBackend & backend_;
+  VehicleStateCache & cache_;
   AckermannParams params_;
   double cmd_timeout_s_;
+  rclcpp::Logger logger_;
+  rclcpp::Clock::SharedPtr clock_;
 
   Stamped<VehicleCmd> last_cmd_{};
 };

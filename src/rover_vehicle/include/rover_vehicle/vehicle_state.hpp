@@ -8,18 +8,21 @@
 #include "rover_vehicle/timing.hpp"
 #include "sensor_msgs/msg/battery_state.hpp"
 
-namespace rover_vehicle {
+namespace rover_vehicle
+{
 using MavState = mavros_msgs::msg::State;
 using NavOdom = nav_msgs::msg::Odometry;
 using BatState = sensor_msgs::msg::BatteryState;
 
-struct Timeouts {
+struct Timeouts
+{
   double state;
   double odom;
   double battery;
 };
 
-struct Snapshot {
+struct Snapshot
+{
   MavState state;
   NavOdom odom;
   BatState battery;
@@ -31,17 +34,17 @@ struct Snapshot {
   bool odom_ok{false};
   bool battery_ok{false};
 
-  bool armed() const { return link_ok and state.armed; }
-  bool ready() const { return armed() and odom_ok and battery_ok; }
+  bool armed() const {return link_ok and state.armed;}
+  bool ready() const {return armed() and odom_ok and battery_ok;}
 };
 
 class VehicleStateCache {
 public:
   explicit VehicleStateCache(Timeouts timeouts);
 
-  std::optional<MavState> update_state(const MavState &msg);
-  void update_odom(const NavOdom &msg);
-  void update_battery(const BatState &msg);
+  std::optional<MavState> update_state(const MavState & msg);
+  void update_odom(const NavOdom & msg);
+  void update_battery(const BatState & msg);
 
   Snapshot snapshot() const;
 

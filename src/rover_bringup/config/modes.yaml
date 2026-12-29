@@ -1,0 +1,3 @@
+nav: { nav: true, lines: false, lane_goal: false, signs: false }
+detect: { nav: false, lines: true, lane_goal: false, signs: true }
+track: { nav: true, lines: true, lane_goal: true, signs: true }

@@ -25,8 +25,13 @@ if(BUILD_TESTING)
   ament_lint_auto_find_test_dependencies()
 endif()
 
-add_library(vehicle_lib STATIC src/vehicle_node.cpp src/mavros_backend.cpp
-src/ackermann_model.cpp src/command_manager.cpp src/vehicle_state.cpp)
+add_library(vehicle_lib STATIC
+  src/vehicle_node.cpp
+  src/mavros_backend.cpp
+  src/ackermann_model.cpp
+  src/command_manager.cpp
+  src/vehicle_state.cpp
+)
 
 target_compile_features(vehicle_lib PUBLIC cxx_std_20)
 
@@ -34,8 +39,14 @@ target_include_directories(vehicle_lib PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>)
 
-ament_target_dependencies(vehicle_lib rclcpp sensor_msgs nav_msgs mavros_msgs
-rover_interfaces)
+ament_target_dependencies(
+  vehicle_lib
+  rclcpp
+  sensor_msgs
+  nav_msgs
+  mavros_msgs
+  rover_interfaces
+)
 
 add_executable(vehicle_node src/main.cpp)
 target_link_libraries(vehicle_node vehicle_lib)

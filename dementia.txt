@@ -1,0 +1,1 @@
+ros2 run rover_nav lane_goal --ros-args -p use_sim_time:=true   -p behavior_tree:=$(ros2 pkg prefix rover_bringup)/share/rover_bringup/behavior_trees/rolling_goal.xml

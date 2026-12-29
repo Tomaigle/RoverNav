@@ -5,7 +5,8 @@
 
 #include "rover_vehicle/vehicle_node.hpp"
 
-int main(int argc, char *argv[]) {
+int main(int argc, char *argv[])
+{
   rclcpp::init(argc, argv);
   int rc = 0;
   try {
@@ -13,7 +14,7 @@ int main(int argc, char *argv[]) {
     rclcpp::executors::MultiThreadedExecutor exec;
     exec.add_node(node);
     exec.spin();
-  } catch (const std::exception &e) {
+  } catch (const std::exception & e) {
     RCLCPP_FATAL(rclcpp::get_logger("vehicle"), "%s", e.what());
     rc = 1;
   }

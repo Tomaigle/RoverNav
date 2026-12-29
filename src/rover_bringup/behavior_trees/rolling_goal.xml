@@ -1,0 +1,23 @@
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+  <BehaviorTree ID="MainTree">
+    <RecoveryNode number_of_retries="6" name="Navigate">
+      <PipelineSequence name="RollingGoal">
+        <RateController hz="2.0">
+          <GoalUpdater input_goal="{goal}" output_goal="{updated_goal}">
+            <ComputePathToPose goal="{updated_goal}" path="{path}" planner_id="GridBased" />
+          </GoalUpdater>
+        </RateController>
+        <FollowPath path="{path}" controller_id="FollowPath" />
+      </PipelineSequence>
+      <RoundRobin name="Recovery">
+        <Sequence name="Clear">
+          <ClearEntireCostmap name="ClearLocal"
+            service_name="local_costmap/clear_entirely_local_costmap" />
+          <ClearEntireCostmap name="ClearGlobal"
+            service_name="global_costmap/clear_entirely_global_costmap" />
+        </Sequence>
+        <BackUp backup_dist="0.3" backup_speed="0.15" />
+      </RoundRobin>
+    </RecoveryNode>
+  </BehaviorTree>
+</root>
