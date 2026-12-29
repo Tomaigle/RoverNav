@@ -14,11 +14,11 @@ class Sign:
 class SignTracker:
     def __init__(
         self,
-        min_hits=3,
-        dedupe_radius=1.5,
-        rearm_distance=3.0,
-        max_side=1.5,
-        max_behind=0.3,
+        min_hits: int,
+        dedupe_radius: float,
+        rearm_distance: float,
+        max_side: float,
+        max_behind: float,
     ) -> None:
         self.min_hits = min_hits
         self.dedupe_radius = dedupe_radius

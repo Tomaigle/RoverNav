@@ -227,11 +227,11 @@ planner_server:
       plugin: "nav2_smac_planner::SmacPlannerHybrid"
       motion_model_for_search: "DUBIN"
       minimum_turning_radius: 0.4
-      reverse_penalty: 2.0
+      reverse_penalty: 3.0
       downsample_costmap: false
       downsampling_factor: 2
       allow_unknown: true
-      max_planning_time: 5.0
+      max_planning_time: 3.0
 
 smoother_server:
   ros__parameters:

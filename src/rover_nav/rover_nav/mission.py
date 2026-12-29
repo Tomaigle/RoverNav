@@ -21,11 +21,12 @@ class Command:
 class Mission:
     def __init__(
         self,
-        lost_timeout: float = 1.0,
-        approach_distance: float = 2.0,
-        stop_offset: float = 0.5,
-        stop_duration: float = 3.0,
+        lost_timeout: float,
+        approach_distance: float,
+        stop_offset: float,
+        stop_duration: float,
     ) -> None:
+
         self.state = State.IDLE
         self.lost_after_s = lost_timeout
         self.approach_distance = approach_distance
@@ -44,6 +45,7 @@ class Mission:
         stop: tuple[int, float] | None = None,
         speed: float = 0.0,
     ) -> Command:
+
         if target is not None:
             self.last_target = target
             self.last_command_time = now

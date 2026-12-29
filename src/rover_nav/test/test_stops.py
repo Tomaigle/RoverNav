@@ -4,8 +4,19 @@ import pytest
 from rover_nav.stops import SignTracker
 
 
+def make_tracker(**overrides):
+    defaults = {
+        "min_hits": 3,
+        "dedupe_radius": 1.5,
+        "rearm_distance": 3.0,
+        "max_side": 1.5,
+        "max_behind": 0.3,
+    }
+    return SignTracker(**(defaults | overrides))
+
+
 def tracker(x, y, hits=3):
-    t = SignTracker(min_hits=3)
+    t = make_tracker()
     for _ in range(hits):
         t.observe(x, y, 0.0)
     return t
@@ -38,7 +49,7 @@ def test_done_then_rearmed():
 
 
 def test_nearest_of_two():
-    t = SignTracker(min_hits=3)
+    t = make_tracker()
     for _ in range(3):
         t.observe(5, -1, 0.0)
     for _ in range(3):
