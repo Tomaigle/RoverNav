@@ -18,7 +18,9 @@ class Gz:
         cmd = ["gz", "sim", "-s", "--headless-rendering", "-v", "2", HERE + "/worlds/%s.sdf" % swiat]
         self.log = open(HERE + "/gz.log", "w")
         self.p = subprocess.Popen(cmd, env=env, stdout=self.log, stderr=subprocess.STDOUT)
-        self.gui = subprocess.Popen(["gz", "sim", "-g"], env=env) if gui else None
+        # cv2 from pip points Qt at its own plugins, which crashes the Gazebo window
+        gui_env = {k: v for k, v in env.items() if not (k.startswith("QT_") and "cv2" in v)}
+        self.gui = subprocess.Popen(["gz", "sim", "-g"], env=gui_env) if gui else None
         self.node = Node()
         self.img = {}
         self.cv = threading.Condition()

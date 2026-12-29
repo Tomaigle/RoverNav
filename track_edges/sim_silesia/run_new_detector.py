@@ -2,6 +2,7 @@
 # run_okrazenie.py with the new edge detector (track_edges), a browser preview and a clip of every line crossing
 # jedno okrazenie w Gazebo z podgladem tego, co widza czujniki
 # uzycie (Ubuntu 24.04, Gazebo Harmonic): python3 run_okrazenie.py --help [--bez-video] [--metry N]
+import shutil
 import argparse, math, os, subprocess, sys, time
 import numpy as np, cv2
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -273,6 +274,9 @@ def main():
         g.pos = w.obst
     if args.gui:
         preview.follow_car()
+    if not args.bez_video and not shutil.which("ffmpeg"):
+        print("brak ffmpeg: jade bez nagrywania")
+        args.bez_video = True
     video = None
     if not args.bez_video:
         video = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", "960x600" if args.sama_kamera else "1280x800", "-r", "5" if args.realny_czas else "15", "-i", "-",
