@@ -21,6 +21,8 @@
   <exec_depend>rover_sim</exec_depend>
   <exec_depend>rover_perception</exec_depend>
 
+  <exec_depend>rover_track_edges</exec_depend>
+
   <export>
     <build_type>ament_cmake</build_type>
   </export>

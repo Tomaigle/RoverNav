@@ -40,7 +40,17 @@ ros2 service call /mavros/cmd/arming mavros_msgs/srv/CommandBool "{value: true}"
 
 `silesia_rc_open` is the same track with open exits.
 
+## With the ROS package `rover_track_edges`
+
+The same detector plus line memory, closed branch monitor and STOP sign detection, started by the rover launch files (`rc_edge_node.py` is then not needed). After building the world (`make_rc_world.py`) and `colcon build`:
+
+```bash
+bash <workspace>/src/rover_bringup/scripts/sim.sh start silesia_rc_closed mode:=track lines_source:=edges signs_source:=camera
+```
+
+Then set GUIDED and arm as above. `lines_source:=color` (default) keeps the original `line_detector`.
+
 ## Problems seen during testing
 
-- MAVROS 2.18 `apm.launch` has an empty default namespace, so topics appear as `/state` instead of `/mavros/state` and `/odom` is never published. Fix: pass `"namespace": "mavros"` in the `launch_arguments` of `apm.launch` in `rover_bringup/launch/common.launch.py`.
+- With MAVROS 2.18 `apm.launch` has an empty default namespace: topics appear as `/state` instead of `/mavros/state` and `/odom` is never published. Fix in `rover_bringup/launch/common.launch.py`: pass `"namespace": "mavros"` to `apm.launch` AND `"namespace": ""` to the `nav.launch.py` include. Without the second one Nav2 inherits the namespace, loads no parameters and fails with `No critics defined for FollowPath`.
 - Arming rejected with `PreArm: PRX1: No Data`: `gazebo-donkey.parm` sets `PRX1_TYPE 2`, which needs obstacle distance from the ROS side. For a test without it set `PRX1_TYPE 0` and `AVOID_ENABLE 0`.

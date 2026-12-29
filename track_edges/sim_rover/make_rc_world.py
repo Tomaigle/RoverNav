@@ -10,6 +10,8 @@ import numpy as np
 
 SCALE = 1.2 / 10.6          # his lane width / Silesia lane width
 BARRIER_HEIGHT = 0.40       # m: the lidar of the rover is about 0.29 m above ground
+SIGN_SCALE = 0.25           # STOP sign: larger than SCALE, or the 640x400 camera cannot read it
+SIGN_LIFT = 0.28            # m: the board has to be visible above the barriers
 SRC = Path(__file__).resolve().parent.parent / "sim_silesia"
 
 HEADER = """<?xml version="1.0"?>
@@ -81,12 +83,38 @@ def main():
         parts.append(f'<visual name="{name}">{body}<material>{material}</material></visual>'
                      f'<collision name="{name}_c">{body}</collision>')
 
+    sign = out / "models" / "stop_sign_rc"
+    sign.mkdir(parents=True, exist_ok=True)
+    for file in ("stop.obj", "stop.mtl", "stop.png"):
+        (sign / file).write_bytes((SRC / "models" / "stop_sign" / file).read_bytes())
+    k = SIGN_SCALE
+    sdf = (SRC / "models" / "stop_sign" / "model.sdf").read_text().replace("model://stop_sign/", "model://stop_sign_rc/")
+    sdf = sdf.replace('name="stop_sign"', 'name="stop_sign_rc"')
+    sdf = re.sub(r"<pose>([^<]+)</pose>",
+                 lambda m: "<pose>%s</pose>" % " ".join(str(float(v) * (k if i < 3 else 1)) for i, v in enumerate(m[1].split())), sdf)
+    sdf = re.sub(r"<(radius|length|size)>([^<]+)</\1>",
+                 lambda m: "<%s>%s</%s>" % (m[1], " ".join(str(float(v) * k) for v in m[2].split()), m[1]), sdf)
+    sdf = sdf.replace("stop.obj</uri></mesh>", f"stop.obj</uri><scale>{k} {k} {k}</scale></mesh>")
+    post = (f'<visual name="base"><pose>{0.04 * k} 0 {-SIGN_LIFT / 2} 0 0 0</pose><geometry><cylinder><radius>{0.03 * k}</radius>'
+            f'<length>{SIGN_LIFT}</length></cylinder></geometry></visual>')
+    sdf = sdf.replace("</link>", post + "</link>")
+    (sign / "model.sdf").write_text(sdf)
+    (sign / "model.config").write_text(
+        '<?xml version="1.0"?><model><name>stop_sign_rc</name><sdf version="1.9">model.sdf</sdf></model>\n')
+    signs = ""
+    world = (SRC / "worlds" / "silesia_okrazenie.sdf").read_text()
+    for name, pose in re.findall(r"<uri>model://stop_sign</uri><name>(\w+)</name><pose>([^<]+)</pose>", world):
+        x, y, z, roll, pitch, heading = map(float, pose.split())
+        x, y = place(x, y)
+        signs += (f"<include><uri>model://stop_sign_rc</uri><name>{name}</name>"
+                  f"<pose>{x:.4f} {y:.4f} {SIGN_LIFT + z * k:.4f} 0 0 {heading - yaw:.5f}</pose></include>\n")
+
     worlds = out / "worlds"
     worlds.mkdir(exist_ok=True)
     for name, barriers in (("silesia_rc_closed", parts), ("silesia_rc_open", [])):
         walls = ('<model name="barriers"><static>true</static><link name="l">' + "".join(barriers) + "</link></model>\n") if barriers else ""
         (worlds / (name + ".sdf")).write_text(
-            HEADER.format(name=name) + "<include><uri>model://silesia_rc</uri></include>\n" + walls
+            HEADER.format(name=name) + "<include><uri>model://silesia_rc</uri></include>\n" + signs + walls
             + "<include><uri>model://donkey_ardu</uri><pose>0 0 0.04 0 0 0</pose></include>\n</world></sdf>\n")
     print("written", model, "barrier boxes:", len(parts))
 

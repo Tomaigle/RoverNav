@@ -1,0 +1,24 @@
+# donkey_ardu: camera 0.48 m above ground, 0.12 m ahead of base_link, pitched 15 degrees down.
+# Values without "_m" in the line memory and branch monitor are metres of the full-size track (scale 8.83).
+edge_detector:
+  ros__parameters:
+    camera_height_m: 0.4775
+    camera_pitch: 0.2618
+    camera_forward_offset: 0.122
+
+line_memory:
+  ros__parameters:
+    cut_threshold: 1000.0  # scene cuts happen in edited videos only
+
+closed_branch_monitor:
+  ros__parameters:
+    scan_forward_offset: 0.05
+    max_range: 1.4
+
+stop_sign_detector:
+  ros__parameters:
+    camera_height_m: 0.4775
+    camera_pitch: 0.2618
+    camera_forward_offset: 0.122
+    lane_width: 1.2
+    report_past_line: -0.4

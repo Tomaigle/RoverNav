@@ -62,13 +62,40 @@ def setup(context):
 
     actions = []
     if flags["lines"]:
-        actions.append(rover_node("rover_perception", "line_detector"))
+        if LaunchConfiguration("lines_source").perform(context) == "edges":
+            actions.append(
+                IncludeLaunchDescription(
+                    PythonLaunchDescriptionSource(
+                        share("rover_track_edges", "launch", "edges.launch.py")
+                    ),
+                    launch_arguments={"use_sim_time": use_sim_time}.items(),
+                )
+            )
+        else:
+            actions.append(rover_node("rover_perception", "line_detector"))
 
     if (
         flags["signs"]
         and LaunchConfiguration("signs_source").perform(context) == "fake"
     ):
         actions.append(rover_node("rover_perception", "fake_sign_detector"))
+
+    if flags["signs"] and LaunchConfiguration("signs_source").perform(context) == "camera":
+        actions.append(
+            Node(
+                package="rover_track_edges",
+                executable="stop_sign_detector",
+                output="screen",
+                parameters=[
+                    share("rover_track_edges", "config", "rc_track_edges.yaml"),
+                    {"use_sim_time": use_sim_time},
+                ],
+                remappings=[
+                    ("image", "/oak/rgb/image_raw"),
+                    ("camera_info", "/oak/rgb/camera_info"),
+                ],
+            )
+        )
 
     if flags["lane_goal"]:
         node = Node(
@@ -115,6 +142,7 @@ def generate_launch_description():
             DeclareLaunchArgument("fcu_url"),
             DeclareLaunchArgument("mode", default_value="nav"),
             DeclareLaunchArgument("signs_source", default_value="none"),
+            DeclareLaunchArgument("lines_source", default_value="color"),
             *[DeclareLaunchArgument(name, default_value="") for name in FLAGS],
             IncludeLaunchDescription(
                 XMLLaunchDescriptionSource(share("mavros", "launch", "apm.launch")),
