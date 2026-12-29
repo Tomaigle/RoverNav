@@ -85,10 +85,12 @@ class LaneGoal(Node):
         self.pts_time = self.get_clock().now()
 
     def on_detections(self, msg):
+        now = self.get_clock().now().nanoseconds / 1e9
         for det in msg.detections:
             if not det.results or det.results[0].hypothesis.class_id != "stop_sign":
                 continue
-            src_frame = det.header.frame_id or "base_link"
+            header = det.header if det.header.frame_id else msg.header
+            src_frame = header.frame_id or "base_link"
             try:
                 tf_map_src = self.tf.lookup_transform("map", src_frame, Time())
             except TransformException as e:
@@ -98,7 +100,7 @@ class LaneGoal(Node):
             pose_map = do_transform_pose(pose=det.bbox.center, transform=tf_map_src)
             sx, sy = pose_map.position.x, pose_map.position.y
 
-            self.tracker.observe(sx, sy)
+            self.tracker.observe(sx, sy, now)
 
     def tick(self):
         target = None

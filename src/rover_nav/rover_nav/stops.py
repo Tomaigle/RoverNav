@@ -8,6 +8,7 @@ class Sign:
     y: float
     hits: int = 1
     done: bool = False
+    last_seen: float = 0.0
 
 
 class SignTracker:
@@ -27,7 +28,7 @@ class SignTracker:
 
         self.signs: list[Sign] = []
 
-    def observe(self, x: float, y: float) -> None:
+    def observe(self, x: float, y: float, now: float) -> None:
         nearest = min(
             self.signs, key=lambda s: math.hypot(s.x - x, s.y - y), default=None
         )
@@ -36,8 +37,12 @@ class SignTracker:
             nearest is None
             or math.hypot(nearest.x - x, nearest.y - y) > self.dedupe_radius
         ):
-            self.signs.append(Sign(x, y))
+            self.signs.append(Sign(x, y, last_seen=now))
             return
+
+        if nearest.hits < self.min_hits and now - nearest.last_seen > 2.0:
+            nearest.x, nearest.y, nearest.hits = x, y, 0
+        nearest.last_seen = now
         nearest.x = 0.7 * nearest.x + 0.3 * x
         nearest.y = 0.7 * nearest.y + 0.3 * y
         nearest.hits += 1

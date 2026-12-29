@@ -98,7 +98,7 @@ controller_server:
       plugin: "nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"
       desired_linear_vel: 0.5
       use_velocity_scaled_lookahead_dist: false
-      lookahead_dist: 0.25
+      lookahead_dist: 0.65
       use_rotate_to_heading: false
       allow_reversing: true
       use_regulated_linear_velocity_scaling: true

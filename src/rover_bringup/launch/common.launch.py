@@ -68,11 +68,24 @@ def setup(context):
         flags["signs"]
         and LaunchConfiguration("signs_source").perform(context) == "fake"
     ):
-        actions.append(rover_node("rover_perception", "fake_detector"))
+        actions.append(rover_node("rover_perception", "fake_sign_detector"))
 
     if flags["lane_goal"]:
-        actions.append(rover_node("rover_nav", "lane_goal"))
-
+        node = Node(
+            package="rover_nav",
+            executable="lane_goal",
+            output="screen",
+            parameters=[
+                rover_params,
+                {
+                    "use_sim_time": use_sim_time,
+                    "behavior_tree": share(
+                        "rover_bringup", "behavior_trees", "rolling_goal.xml"
+                    ),
+                },
+            ],
+        )
+        actions.append(node)
     if flags["nav"]:
         actions.append(
             IncludeLaunchDescription(
