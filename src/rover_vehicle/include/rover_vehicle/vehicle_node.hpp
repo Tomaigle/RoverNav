@@ -24,7 +24,7 @@ public:
     const rclcpp::NodeOptions & options = rclcpp::NodeOptions());
 
 private:
-  double state_publish_rate_hz_;
+  double state_publish_rate_;
 
   VehicleStateCache cache_;
   MavrosBackend backend_;
@@ -43,10 +43,9 @@ private:
   rclcpp::TimerBase::SharedPtr cmd_timer_;
   rclcpp::TimerBase::SharedPtr timer_;
 
-  // [TODO: prawdopodobnie chcemy patrzec na inne rzeczy niz bateria - do
-  // ustalenia]
   Timeouts read_timeouts();
-  void load_parameters();
+  AckermannParams read_ackermann_params();
+  double read_cmd_timeout();
 
   void state_cb(const MavState::SharedPtr msg);
   void odom_cb(const NavOdom::SharedPtr msg);

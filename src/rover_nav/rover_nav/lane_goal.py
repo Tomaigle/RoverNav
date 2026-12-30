@@ -29,6 +29,7 @@ class LaneGoal(Node):
             self.declare_parameter("period", 1.0).get_parameter_value().double_value
         )
 
+        # this is set in commmon launch instead of yaml
         self.behavior_tree = (
             self.declare_parameter("behavior_tree", "")
             .get_parameter_value()
@@ -83,12 +84,11 @@ class LaneGoal(Node):
         )
 
         self.sending = False
-        self.wanted = False
+        self.wanted = False  #  (╥﹏╥)
 
         self.pts = None
         self.pts_time = None
         self.goal_handle = None
-        self.goal_pose = None
 
         self.update_pub = self.create_publisher(PoseStamped, "goal_update", 10)
 
@@ -200,9 +200,6 @@ class LaneGoal(Node):
                 goal.behavior_tree = self.behavior_tree
                 self.sending = True
                 self.client.send_goal_async(goal).add_done_callback(self.on_accepted)
-            if self.goal_pose is None:
-                return
-            goal.pose.pose = self.goal_pose
 
     def on_accepted(self, future) -> None:
         self.sending = False
@@ -221,7 +218,6 @@ class LaneGoal(Node):
             self.goal_handle = None
 
     def stop(self, why) -> None:
-        self.goal_pose = None
         self.wanted = False
         self.get_logger().warn(why, throttle_duration_sec=2.0)
         if self.goal_handle is not None:

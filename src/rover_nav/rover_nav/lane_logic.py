@@ -14,6 +14,13 @@ class Target:
 # Black magic vodoo watching the point cloud and determining next goal with heading
 # only god and claude knew what is happening, pretty sure now it's down to god
 def walk_lane(pts, lookahead, half_width, step, slab):
+    """
+    Vodoo is walking along the lane from the rover in step increments until lookahead param.
+
+    At each calculate the point in the middle of lanes or half_width from one if onyl
+    one is detected. Pts are in base_link. Heading is direction from last point to new.
+    """
+    # TODO: rewrite this so it doesnt look like homeless guy on crack wrote this
     pos = np.zeros(2)
     heading = 0.0
     travelled = 0.0

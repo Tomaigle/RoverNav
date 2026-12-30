@@ -8,9 +8,12 @@ endif()
 # find dependencies
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
+
 find_package(sensor_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
+find_package(geometry_msgs REQUIRED)
 find_package(mavros_msgs REQUIRED)
+
 find_package(rover_interfaces REQUIRED)
 
 if(BUILD_TESTING)
@@ -22,6 +25,9 @@ if(BUILD_TESTING)
   # comment the line when this package is in a git repo and when
   # a copyright and license is added to all source files
   set(ament_cmake_cpplint_FOUND TRUE)
+  find_package(ament_cmake_gtest REQUIRED)
+  ament_add_gtest(test_ackermann_clamp test/test_ackermann_clamp.cpp)
+  target_link_libraries(test_ackermann_clamp vehicle_lib)
   ament_lint_auto_find_test_dependencies()
 endif()
 
@@ -46,6 +52,7 @@ ament_target_dependencies(
   nav_msgs
   mavros_msgs
   rover_interfaces
+  geometry_msgs
 )
 
 add_executable(vehicle_node src/main.cpp)
