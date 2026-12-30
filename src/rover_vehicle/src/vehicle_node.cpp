@@ -28,7 +28,7 @@ namespace rover_vehicle
 Timeouts VehicleNode::read_timeouts()
 {
   Timeouts t{};
-  t.odom = declare_parameter("timeouts.odom_timeout", 0.3);
+  t.odom = declare_parameter("timeouts.odom_timeout", 0.5);
   t.state = declare_parameter("timeouts.state_timeout", 3.0);
   t.battery = declare_parameter("timeouts.battery_timeout", 5.0);
 
@@ -72,6 +72,8 @@ VehicleNode::VehicleNode(const rclcpp::NodeOptions & options)
 {
   state_publish_rate_ = declare_parameter("state_publish_rate", 10.0);
   require_positive("state_publish_rate", state_publish_rate_);
+  cmd_rate_ = declare_parameter("cmd_mgr.cmd_rate", 20.0);
+  require_positive("cmd_mgr.cmd_rate", state_publish_rate_);
 
   data_group_ =
     create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
@@ -111,7 +113,7 @@ VehicleNode::VehicleNode(const rclcpp::NodeOptions & options)
     [this]() {publish_state();}, cmd_group_);
 
   cmd_timer_ = create_wall_timer(
-      std::chrono::milliseconds(50), [this]() {cmd_mgr_.update();},
+      std::chrono::duration<double>(1.0 / cmd_rate_), [this]() {cmd_mgr_.update();},
       cmd_group_);
 }
 

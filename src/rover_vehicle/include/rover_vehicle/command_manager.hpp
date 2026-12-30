@@ -29,7 +29,7 @@ private:
   MavrosBackend & backend_;
   VehicleStateCache & cache_;
   AckermannParams params_;
-  double cmd_timeout_s_;
+  double cmd_timeout_;
   rclcpp::Logger logger_;
   rclcpp::Clock::SharedPtr clock_;
 

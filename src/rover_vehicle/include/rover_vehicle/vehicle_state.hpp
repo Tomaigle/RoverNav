@@ -2,7 +2,7 @@
 
 #include <mutex>
 #include <optional>
-#include <sys/types.h>
+#include <cstdint>
 
 #include "mavros_msgs/msg/state.hpp"
 #include "nav_msgs/msg/odometry.hpp"

@@ -25,6 +25,7 @@ public:
 
 private:
   double state_publish_rate_;
+  double cmd_rate_;
 
   VehicleStateCache cache_;
   MavrosBackend backend_;
