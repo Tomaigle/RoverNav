@@ -21,10 +21,21 @@ if(BUILD_TESTING)
   # comment the line when this package is in a git repo and when
   # a copyright and license is added to all source files
   set(ament_cmake_cpplint_FOUND TRUE)
+  find_package(ament_cmake_gtest REQUIRED)
+  ament_add_gtest(test_odom_filter
+    test/test_odom_filter.cpp
+    src/odom_filter.cpp
+  )
+  target_include_directories(test_odom_filter PRIVATE include)
   ament_lint_auto_find_test_dependencies()
 endif()
 
-add_executable(odom_node src/odom_node.cpp)
+add_executable(odom_node
+  src/odom_node.cpp
+  src/odom_filter.cpp
+)
+
+target_include_directories(odom_node PRIVATE include)
 
 ament_target_dependencies(
   odom_node
