@@ -3,6 +3,7 @@
 #include <limits>
 
 #include "rover_vehicle/ackermann_model.hpp"
+#include "rover_vehicle/vehicle_state.hpp"
 
 using rover_vehicle::AckermannParams;
 using rover_vehicle::limit_cmd;
@@ -22,7 +23,7 @@ TEST(LimitCmd, NonFiniteReturnsZeroAndLimited) {
   for (const auto bad : {
     std::numeric_limits<double>::quiet_NaN(),
     std::numeric_limits<double>::infinity(),
-    -std::numeric_limits<double>::infinity()
+    -std::numeric_limits<double>::infinity(),
   })
   {
     const auto [cmd, limited] = limit_cmd(bad, 0.2, kParams);
@@ -30,6 +31,7 @@ TEST(LimitCmd, NonFiniteReturnsZeroAndLimited) {
     EXPECT_DOUBLE_EQ(cmd.speed, 0.0);
     EXPECT_DOUBLE_EQ(cmd.yaw_rate, 0.0);
     EXPECT_TRUE(limited);
+    EXPECT_TRUE(limit_cmd(0.5, bad, kParams).second);
   }
 }
 
@@ -73,4 +75,19 @@ TEST(LimitCmd, ClampsYawRate) {
   EXPECT_DOUBLE_EQ(neg_clamped.speed, kParams.max_reverse);
   EXPECT_NEAR(neg_clamped.yaw_rate, -w_max_rev, 1e-12);
   EXPECT_TRUE(lim_neg);
+}
+
+TEST(Blocker, Priority) {
+  using Msg = rover_interfaces::msg::VehicleState;
+  rover_vehicle::Snapshot s;
+
+  EXPECT_EQ(s.blocker(), Msg::NO_FC);
+  s.link_ok = true;
+  EXPECT_EQ(s.blocker(), Msg::NOT_ARMED);
+  s.state.armed = true;
+  EXPECT_EQ(s.blocker(), Msg::NOT_GUIDED);
+  s.state.mode = "GUIDED";
+  EXPECT_EQ(s.blocker(), Msg::NO_ODOM);
+  s.odom_ok = true;
+  EXPECT_EQ(s.blocker(), Msg::OK);
 }
