@@ -1,8 +1,8 @@
-rover_vehicle:
+vehicle:
   ros__parameters:
     state_publish_rate: 10.0
     timeouts:
-      odom_timeout: 1.0
+      odom_timeout: 0.3
       state_timeout: 3.0
       battery_timeout: 5.0
     ackermann:               # physical model restrictions

@@ -28,7 +28,7 @@ namespace rover_vehicle
 Timeouts VehicleNode::read_timeouts()
 {
   Timeouts t{};
-  t.odom = declare_parameter("timeouts.odom_timeout", 1.0);
+  t.odom = declare_parameter("timeouts.odom_timeout", 0.3);
   t.state = declare_parameter("timeouts.state_timeout", 3.0);
   t.battery = declare_parameter("timeouts.battery_timeout", 5.0);
 
@@ -158,12 +158,17 @@ void VehicleNode::publish_state()
 
   VehicleState msg {};
 
+  msg.header.stamp = now();
   msg.blocker = s.blocker();
+  msg.blocker_name = blocker_name(s.blocker());
   msg.mode = s.state.mode;
+  msg.armed = s.armed();
   msg.cmd_active = cmd.active;
   msg.cmd_limited = cmd.limited;
-  msg.speed = s.odom_ok ? cmd.sent.speed : kNaN;
-  msg.yaw_rate = s.odom_ok ? cmd.sent.yaw_rate : kNaN;
+  msg.cmd_speed = cmd.sent.speed;
+  msg.cmd_yaw_rate = cmd.sent.yaw_rate;
+  msg.speed = s.odom_ok ? s.odom.twist.twist.linear.x : kNaN;
+  msg.yaw_rate = s.odom_ok ? s.odom.twist.twist.angular.z : kNaN;
   msg.battery_voltage = s.battery_ok ? s.battery.voltage : kNaN;
   msg.odom_age = s.odom_age;
 

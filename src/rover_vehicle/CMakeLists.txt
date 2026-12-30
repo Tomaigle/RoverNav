@@ -8,9 +8,12 @@ endif()
 # find dependencies
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
+
 find_package(sensor_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
+find_package(geometry_msgs REQUIRED)
 find_package(mavros_msgs REQUIRED)
+
 find_package(rover_interfaces REQUIRED)
 
 if(BUILD_TESTING)
@@ -46,6 +49,7 @@ ament_target_dependencies(
   nav_msgs
   mavros_msgs
   rover_interfaces
+  geometry_msgs
 )
 
 add_executable(vehicle_node src/main.cpp)

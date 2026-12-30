@@ -33,7 +33,8 @@ void CommandManager::update()
     std::tie (status_.sent, status_.limited) = limit_cmd(last_cmd_.msg.speed,
         last_cmd_.msg.yaw_rate, params_);
   } else if (status_.active) {
-    RCLCPP_WARN_THROTTLE(logger_, *clock_, 2000, "cmd_vel ignored: blocker %u", s.blocker());
+    RCLCPP_WARN_THROTTLE(logger_, *clock_, 2000, "cmd_vel ignored: blocker %s",
+        blocker_name(s.blocker()));
   }
   backend_.send_velocity(status_.sent.speed, status_.sent.yaw_rate);
 }

@@ -6,8 +6,10 @@ uint8 NOT_ARMED = 2
 uint8 NOT_GUIDED = 3
 uint8 NO_ODOM = 4
 uint8 blocker
+string blocker_name
 
 string mode
+bool armed
 bool cmd_active
 bool cmd_limited
 float32 cmd_speed

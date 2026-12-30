@@ -2,6 +2,7 @@
 
 #include <mutex>
 #include <optional>
+#include <sys/types.h>
 
 #include "mavros_msgs/msg/state.hpp"
 #include "nav_msgs/msg/odometry.hpp"
@@ -55,6 +56,18 @@ struct Snapshot
   }
 };
 
+inline const char * blocker_name(uint8_t b)
+{
+  using Msg = rover_interfaces::msg::VehicleState;
+  switch (b) {
+    case Msg::OK: return "OK";
+    case Msg::NO_FC: return "NO_FC";
+    case Msg::NOT_ARMED: return "NOT_ARMED";
+    case Msg::NOT_GUIDED: return "NOT_GUIDED";
+    case Msg::NO_ODOM: return "NO_ODOM";
+    default: return "UNKNOWN";
+  }
+}
 class VehicleStateCache {
 public:
   explicit VehicleStateCache(Timeouts timeouts);
