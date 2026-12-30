@@ -63,7 +63,7 @@ class Mission:
             self.stop_idx = None
             self.stopped_since = None
             self.state = State.DRIVING
-            return Command(target, done_sign=done)
+            return Command(self.last_target, done_sign=done)
 
         if stop is not None and stop[1] <= self.stop_offset:
             self.stop_idx = stop[0]
