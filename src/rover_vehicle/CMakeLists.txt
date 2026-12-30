@@ -25,6 +25,9 @@ if(BUILD_TESTING)
   # comment the line when this package is in a git repo and when
   # a copyright and license is added to all source files
   set(ament_cmake_cpplint_FOUND TRUE)
+  find_package(ament_cmake_gtest REQUIRED)
+  ament_add_gtest(test_ackermann_clamp test/test_ackermann_clamp.cpp)
+  target_link_libraries(test_ackermann_clamp vehicle_lib)
   ament_lint_auto_find_test_dependencies()
 endif()
 
