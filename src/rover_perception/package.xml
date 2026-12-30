@@ -7,13 +7,18 @@
   <maintainer email="bartek@amtatara.eu">bartek</maintainer>
   <license>License declaration</license>
 
-  <depend>rclcy</depend>
+  <depend>rclpy</depend>
+  <depend>sensor_msgs</depend>
+  <depend>nav_msgs</depend>
   <depend>sensor_msgs_py</depend>
   <depend>std_msgs</depend>
   <depend>cv_bridge</depend>
   <depend>tf2_ros</depend>
   <depend>vision_msgs</depend>
 
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-opencv</exec_depend>
   <exec_depend>python3-scipy</exec_depend>
 
   <test_depend>ament_copyright</test_depend>

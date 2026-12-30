@@ -16,12 +16,23 @@ from launch_xml.launch_description_sources import XMLLaunchDescriptionSource
 
 FLAGS = ("nav", "lines", "lane_goal", "signs")
 
+# rover_perception nodes behind /lines/points and signs/detections
+LINES_SOURCES = {
+    "color": ("line_detector",),
+    "edges": ("edge_detector", "line_memory", "closed_branch_monitor"),
+}
+SIGNS_SOURCES = {
+    "none": (),
+    "fake": ("fake_sign_detector",),
+    "camera": ("stop_sign_detector",),
+}
+
 
 def share(package, *path):
     return PathJoinSubstitution([FindPackageShare(package), *path])
 
 
-def resolve_flags(context):
+def read_mode(context):
     path = Path(get_package_share_directory("rover_bringup")) / "config" / "modes.yaml"
     modes = yaml.safe_load(path.read_text())
     mode = LaunchConfiguration("mode").perform(context)
@@ -29,6 +40,11 @@ def resolve_flags(context):
     if mode not in modes:
         raise RuntimeError(f"unknown mode '{mode}', have: {', '.join(modes)}")
 
+    return mode, modes
+
+
+def resolve_flags(context):
+    mode, modes = read_mode(context)
     flags = {name: bool(modes[mode].get(name, False)) for name in FLAGS}
 
     for name in FLAGS:
@@ -44,6 +60,18 @@ def resolve_flags(context):
         raise RuntimeError("lane_goal needs nav and lines")
 
     return flags
+
+
+def resolve_source(context, name, sources, default):
+    """Launch argument first, then the mode, then the default."""
+    mode, modes = read_mode(context)
+    source = LaunchConfiguration(name).perform(context)
+    source = source or modes[mode].get(name, default)
+
+    if source not in sources:
+        raise RuntimeError(f"unknown {name} '{source}', have: {', '.join(sources)}")
+
+    return sources[source]
 
 
 def setup(context):
@@ -62,40 +90,14 @@ def setup(context):
 
     actions = []
     if flags["lines"]:
-        if LaunchConfiguration("lines_source").perform(context) == "edges":
-            actions.append(
-                IncludeLaunchDescription(
-                    PythonLaunchDescriptionSource(
-                        share("rover_track_edges", "launch", "edges.launch.py")
-                    ),
-                    launch_arguments={"use_sim_time": use_sim_time}.items(),
-                )
-            )
-        else:
-            actions.append(rover_node("rover_perception", "line_detector"))
+        for name in resolve_source(context, "lines_source", LINES_SOURCES, "color"):
+            actions.append(rover_node("rover_perception", name))
 
-    if (
-        flags["signs"]
-        and LaunchConfiguration("signs_source").perform(context) == "fake"
-    ):
-        actions.append(rover_node("rover_perception", "fake_sign_detector"))
-
-    if flags["signs"] and LaunchConfiguration("signs_source").perform(context) == "camera":
-        actions.append(
-            Node(
-                package="rover_track_edges",
-                executable="stop_sign_detector",
-                output="screen",
-                parameters=[
-                    share("rover_track_edges", "config", "rc_track_edges.yaml"),
-                    {"use_sim_time": use_sim_time},
-                ],
-                remappings=[
-                    ("image", "/oak/rgb/image_raw"),
-                    ("camera_info", "/oak/rgb/camera_info"),
-                ],
-            )
-        )
+    if flags["signs"]:
+        # fake signs need the ground truth of the simulation
+        default = "fake" if use_sim_time.perform(context) == "true" else "none"
+        for name in resolve_source(context, "signs_source", SIGNS_SOURCES, default):
+            actions.append(rover_node("rover_perception", name))
 
     if flags["lane_goal"]:
         node = Node(
@@ -123,6 +125,8 @@ def setup(context):
                     "use_sim_time": use_sim_time,
                     "vehicle": vehicle,
                     "log_level": "warn",
+                    # otherwise Nav2 inherits the namespace of mavros
+                    "namespace": "",
                 }.items(),
             )
         )
@@ -141,12 +145,16 @@ def generate_launch_description():
             DeclareLaunchArgument("vehicle", default_value="rc"),
             DeclareLaunchArgument("fcu_url"),
             DeclareLaunchArgument("mode", default_value="nav"),
-            DeclareLaunchArgument("signs_source", default_value="none"),
-            DeclareLaunchArgument("lines_source", default_value="color"),
+            DeclareLaunchArgument("lines_source", default_value=""),
+            DeclareLaunchArgument("signs_source", default_value=""),
             *[DeclareLaunchArgument(name, default_value="") for name in FLAGS],
             IncludeLaunchDescription(
                 XMLLaunchDescriptionSource(share("mavros", "launch", "apm.launch")),
-                launch_arguments={"fcu_url": LaunchConfiguration("fcu_url")}.items(),
+                launch_arguments={
+                    "fcu_url": LaunchConfiguration("fcu_url"),
+                    # empty by default since MAVROS 2.18
+                    "namespace": "mavros",
+                }.items(),
             ),
             Node(
                 package="rover_odom",

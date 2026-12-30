@@ -15,14 +15,16 @@ def generate_launch_description():
     sim_time = {"use_sim_time": True}
 
     forwarded = ("vehicle", "mode", "nav", "lines", "lane_goal", "signs")
+    sources = ("lines_source", "signs_source")
 
     return LaunchDescription(
         [
             DeclareLaunchArgument("vehicle", default_value="rc"),
             DeclareLaunchArgument("mode", default_value="nav"),
-            *[DeclareLaunchArgument(n, default_value="") for n in forwarded[2:]],
-            DeclareLaunchArgument("lines_source", default_value="color"),
-            DeclareLaunchArgument("signs_source", default_value="fake"),
+            *[
+                DeclareLaunchArgument(n, default_value="")
+                for n in forwarded[2:] + sources
+            ],
             Node(
                 package="ros_gz_bridge",
                 executable="parameter_bridge",
@@ -62,9 +64,7 @@ def generate_launch_description():
                 PythonLaunchDescriptionSource(str(bringup / "common.launch.py")),
                 launch_arguments={
                     "use_sim_time": "true",
-                    **{n: LaunchConfiguration(n) for n in forwarded},
-                    "signs_source": LaunchConfiguration("signs_source"),
-                    "lines_source": LaunchConfiguration("lines_source"),
+                    **{n: LaunchConfiguration(n) for n in forwarded + sources},
                     "fcu_url": "udp://127.0.0.1:14551@",
                 }.items(),
             ),

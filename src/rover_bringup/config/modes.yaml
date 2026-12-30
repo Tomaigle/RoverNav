@@ -1,3 +1,6 @@
 nav: { nav: true, lines: false, lane_goal: false, signs: false }
 detect: { nav: false, lines: true, lane_goal: false, signs: true }
 track: { nav: true, lines: true, lane_goal: true, signs: true }
+# camera track edges and camera STOP signs instead of the colour mask and the fake signs
+detect_edges: { nav: false, lines: true, lane_goal: false, signs: true, lines_source: edges, signs_source: camera }
+track_edges: { nav: true, lines: true, lane_goal: true, signs: true, lines_source: edges, signs_source: camera }

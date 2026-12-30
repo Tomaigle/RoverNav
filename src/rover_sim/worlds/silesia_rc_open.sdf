@@ -10,5 +10,7 @@
 <light type="directional" name="sun"><pose>0 0 10 0 0 0</pose><diffuse>0.45 0.45 0.45 1</diffuse><specular>0 0 0 1</specular><direction>-0.3 0.2 -0.9</direction><cast_shadows>false</cast_shadows></light>
 <model name="ground"><static>true</static><link name="l"><collision name="c"><geometry><plane><normal>0 0 1</normal><size>200 200</size></plane></geometry></collision></link></model>
 <include><uri>model://silesia_rc</uri></include>
+<include><uri>model://stop_sign_rc</uri><name>stop0</name><pose>26.2840 18.9871 0.3175 0 0 1.67445</pose></include>
+<include><uri>model://stop_sign_rc</uri><name>stop1</name><pose>-3.7553 25.2322 0.3175 0 0 4.57205</pose></include>
 <include><uri>model://donkey_ardu</uri><pose>0 0 0.04 0 0 0</pose></include>
 </world></sdf>

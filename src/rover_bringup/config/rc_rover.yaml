@@ -24,6 +24,32 @@ line_detector:
     cell: 0.03               # [m] downsampling grid size
     ground_z: 0.0            # [m] ground plane height TODO: probably take it from tf
 
+# lines_source: edges
+edge_detector:
+  ros__parameters:
+    track_width: 1.2         # [m] distance between the two lines, sets the scale of the detector
+    ground_z: -0.0365        # [m] ground in base_link (base_link is at the wheel axles)
+
+line_memory:
+  ros__parameters:
+    track_width: 1.2         # [m]
+    hold_time: 0.0           # [s] how long an unseen point is kept, 0: 0.5 with odometry, 0.15 without
+
+closed_branch_monitor:
+  ros__parameters:
+    track_width: 1.2         # [m]
+    max_range: 1.4           # [m] barriers further than this are ignored
+    keep_s: 4.0              # [s] how long a barrier is remembered
+
+# signs_source: camera
+stop_sign_detector:
+  ros__parameters:
+    track_width: 1.2         # [m]
+    ground_z: -0.0365        # [m] ground in base_link
+    line_offset: -0.4        # [m] reported point relative to the stop line, negative: before it
+    min_score: 0.45          # min YOLOX score of the stop sign
+    max_line_distance: 2.5   # [m] stop lines further than this are ignored
+
 lane_goal:
   ros__parameters:
     period: 1.0              # [s] min time between goal updates for nav2
