@@ -14,8 +14,8 @@ setup(
     zip_safe=True,
     maintainer="bartek",
     maintainer_email="bartek@amtatara.eu",
-    description="TODO: Package description",
-    license="TODO: License declaration",
+    description="Package description",
+    license="License declaration",
     extras_require={
         "test": [
             "pytest",

@@ -1,9 +1,18 @@
 rover_vehicle:
   ros__parameters:
-    odom_timeout: 1.0
-    state_timeout: 3.0
-    battery_timeout: 5.0
-    state_publish_rate_hz: 10.0
+    state_publish_rate: 10.0
+    timeouts:
+      odom_timeout: 1.0
+      state_timeout: 3.0
+      battery_timeout: 5.0
+    ackermann:               # physical model restrictions
+      wheelbase: 0.2255
+      max_steer: 0.6
+      max_speed: 1.0
+      max_reverse: -0.5
+      v_min: 0.05
+    cmd_mgr:
+      cmd_timeout : 0.5
 
 # TODO: yeet the hsv params when model is changed
 line_detector:

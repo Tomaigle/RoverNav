@@ -1,6 +1,9 @@
+#include <tuple>
+
 #include "rclcpp/rclcpp.hpp"
 #include <rclcpp/logging.hpp>
 #include "rover_vehicle/command_manager.hpp"
+#include "rover_interfaces/msg/vehicle_state.hpp"
 #include "rover_vehicle/ackermann_model.hpp"
 #include "rover_vehicle/timing.hpp"
 #include "rover_vehicle/vehicle_state.hpp"
@@ -23,25 +26,15 @@ void CommandManager::set_command(double speed, double yaw_rate)
 void CommandManager::update()
 {
   const Snapshot s = cache_.snapshot();
-  const bool fresh = last_cmd_.received && age_s(last_cmd_.time) <= cmd_timeout_s_;
+  status_ = CmdStatus{};
+  status_.active = last_cmd_.received and age_s(last_cmd_.time) <= cmd_timeout_s_;
 
-  if (fresh) {
-
-    if (!s.link_ok) {
-      RCLCPP_WARN_THROTTLE(logger_, *clock_, 2000, "cmd_vel ignored: no FC link");
-    } else if (s.state.mode != "GUIDED") {
-      RCLCPP_WARN_THROTTLE(logger_, *clock_, 2000, "cmd_vel ignored: mode is not GUIDED");
-    } else if (!s.state.armed) {
-      RCLCPP_WARN_THROTTLE(logger_, *clock_, 2000, "cmd_vel ignored: not armed");
-    }
+  if (status_.active and s.blocker() == rover_interfaces::msg::VehicleState::OK) {
+    std::tie (status_.sent, status_.limited) = limit_cmd(last_cmd_.msg.speed,
+        last_cmd_.msg.yaw_rate, params_);
+  } else if (status_.active) {
+    RCLCPP_WARN_THROTTLE(logger_, *clock_, 2000, "cmd_vel ignored: blocker %u", s.blocker());
   }
-
-  if (!fresh || !s.ready()) {
-    backend_.send_velocity(0.0, 0.0);
-    return;
-  }
-
-  const auto c = limit_cmd(last_cmd_.msg.speed, last_cmd_.msg.yaw_rate, params_);
-  backend_.send_velocity(c.speed, c.yaw_rate);
+  backend_.send_velocity(status_.sent.speed, status_.sent.yaw_rate);
 }
 } // namespace rover_vehicle

@@ -7,6 +7,7 @@
 #include "nav_msgs/msg/odometry.hpp"
 #include "rover_vehicle/timing.hpp"
 #include "sensor_msgs/msg/battery_state.hpp"
+#include "rover_interfaces/msg/vehicle_state.hpp"
 
 namespace rover_vehicle
 {
@@ -35,7 +36,23 @@ struct Snapshot
   bool battery_ok{false};
 
   bool armed() const {return link_ok and state.armed;}
-  bool ready() const {return armed() and odom_ok and battery_ok;}
+  uint8_t blocker() const
+  {
+    using Msg = rover_interfaces::msg::VehicleState;
+    if (!link_ok) {
+      return Msg::NO_FC;
+    }
+    if (!state.armed) {
+      return Msg::NOT_ARMED;
+    }
+    if (state.mode != "GUIDED") {
+      return Msg::NOT_GUIDED;
+    }
+    if (!odom_ok) {
+      return Msg::NO_ODOM;
+    }
+    return Msg::OK;
+  }
 };
 
 class VehicleStateCache {

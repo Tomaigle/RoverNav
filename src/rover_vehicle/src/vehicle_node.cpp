@@ -1,4 +1,5 @@
 #include <chrono>
+#include <limits>
 #include <stdexcept>
 #include <string>
 
@@ -23,32 +24,54 @@ template<typename T> void require_positive(const std::string & name, T value)
 
 namespace rover_vehicle
 {
+
 Timeouts VehicleNode::read_timeouts()
 {
-  Timeouts t;
-  t.odom = declare_parameter("odom_timeout", 1.0);
-  t.state = declare_parameter("state_timeout", 3.0);
-  t.battery = declare_parameter("battery_timeout", 5.0);
+  Timeouts t{};
+  t.odom = declare_parameter("timeouts.odom_timeout", 1.0);
+  t.state = declare_parameter("timeouts.state_timeout", 3.0);
+  t.battery = declare_parameter("timeouts.battery_timeout", 5.0);
 
-  require_positive("odom_timeout", t.odom);
-  require_positive("state_timeout", t.state);
-  require_positive("battery_timeout", t.battery);
+  require_positive("timeouts.odom_timeout", t.odom);
+  require_positive("timeouts.state_timeout", t.state);
+  require_positive("timeouts.battery_timeout", t.battery);
   return t;
 }
 
-void VehicleNode::load_parameters()
+AckermannParams VehicleNode::read_ackermann_params()
 {
-  state_publish_rate_hz_ = declare_parameter("state_publish_rate_hz", 10.0);
-  require_positive("state_publish_rate_hz", state_publish_rate_hz_);
+  AckermannParams p{};
+  p.wheelbase = declare_parameter("ackermann.wheelbase", 0.2255);
+  p.max_steer = declare_parameter("ackermann.max_steer", 0.6);
+  p.max_speed = declare_parameter("ackermann.max_speed", 1.0);
+  p.max_reverse = declare_parameter("ackermann.max_reverse", -0.5);
+  p.v_min = declare_parameter("ackermann.v_min", 0.05);
+
+  require_positive("ackermann.wheelbase", p.wheelbase);
+  require_positive("ackermann.max_steer", p.max_steer);
+  require_positive("ackermann.max_speed", p.max_speed);
+  if (p.max_reverse > 0.0) {
+    throw std::invalid_argument("ackermann.mav_reverse must be <= 0, got: " +
+        std::to_string(p.max_reverse));
+  }
+
+  return p;
 }
 
-// [TODO: change hardcoded params to yaml for bringup]
+double VehicleNode::read_cmd_timeout()
+{
+  const double timeout = declare_parameter("cmd_mgr.cmd_timeout", 0.5);
+  require_positive("cmd_mgr.cmd_timeout", timeout);
+  return timeout;
+}
+
 VehicleNode::VehicleNode(const rclcpp::NodeOptions & options)
 : Node("vehicle", options), cache_(read_timeouts()), backend_(*this),
-  cmd_mgr_(backend_, cache_, AckermannParams{0.2255, 0.6, 1.0, -0.5, 0.05},
-    0.5, get_logger(), get_clock())
+  cmd_mgr_(backend_, cache_, read_ackermann_params(),
+    read_cmd_timeout(), get_logger(), get_clock())
 {
-  load_parameters();
+  state_publish_rate_ = declare_parameter("state_publish_rate", 10.0);
+  require_positive("state_publish_rate", state_publish_rate_);
 
   data_group_ =
     create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
@@ -84,8 +107,8 @@ VehicleNode::VehicleNode(const rclcpp::NodeOptions & options)
   state_pub_ = create_publisher<VehicleState>("/vehicle/state", 10);
 
   timer_ = create_wall_timer(
-      std::chrono::duration<double>(1.0 / state_publish_rate_hz_),
-    [this]() {publish_state();}, data_group_);
+      std::chrono::duration<double>(1.0 / state_publish_rate_),
+    [this]() {publish_state();}, cmd_group_);
 
   cmd_timer_ = create_wall_timer(
       std::chrono::milliseconds(50), [this]() {cmd_mgr_.update();},
@@ -127,28 +150,23 @@ void VehicleNode::battery_cb(const BatState::SharedPtr msg)
   cache_.update_battery(*msg);
 }
 
-//[TODO: jak chcemy odom valid to przydaloby sie lepszy estymator albo do
-// wyjebana]
 void VehicleNode::publish_state()
 {
   const Snapshot s = cache_.snapshot();
+  const auto & cmd = cmd_mgr_.status();
+  constexpr float kNaN = std::numeric_limits<float>::quiet_NaN();
 
-  VehicleState msg;
-  msg.header.stamp = now();
+  VehicleState msg {};
 
-  msg.connected = s.link_ok;
-  msg.armed = s.armed();
+  msg.blocker = s.blocker();
   msg.mode = s.state.mode;
-  msg.ready = s.ready();
-
-  msg.odom_valid = s.odom_ok;
-  msg.odom = s.odom;
-  msg.battery_valid = s.battery_ok;
-  msg.battery = s.battery;
-
-  msg.state_age = s.state_age;
+  msg.cmd_active = cmd.active;
+  msg.cmd_limited = cmd.limited;
+  msg.speed = s.odom_ok ? cmd.sent.speed : kNaN;
+  msg.yaw_rate = s.odom_ok ? cmd.sent.yaw_rate : kNaN;
+  msg.battery_voltage = s.battery_ok ? s.battery.voltage : kNaN;
   msg.odom_age = s.odom_age;
-  msg.battery_age = s.battery_age;
+
 
   state_pub_->publish(msg);
 }

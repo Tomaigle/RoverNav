@@ -7,6 +7,13 @@
 
 namespace rover_vehicle
 {
+struct CmdStatus
+{
+  bool active{false};
+  bool limited{false};
+  VehicleCmd sent{};
+};
+
 class CommandManager {
 public:
   CommandManager(
@@ -15,8 +22,8 @@ public:
     rclcpp::Clock::SharedPtr clock);
 
   void set_command(double speed, double yaw_rate);
-
   void update();
+  const CmdStatus & status() const {return status_;}
 
 private:
   MavrosBackend & backend_;
@@ -26,6 +33,7 @@ private:
   rclcpp::Logger logger_;
   rclcpp::Clock::SharedPtr clock_;
 
+  CmdStatus status_;
   Stamped<VehicleCmd> last_cmd_{};
 };
 } // namespace rover_vehicle

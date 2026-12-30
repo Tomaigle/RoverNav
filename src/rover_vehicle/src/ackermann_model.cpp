@@ -6,12 +6,12 @@
 
 namespace rover_vehicle
 {
-VehicleCmd limit_cmd(double v, double omega, const AckermannParams & p)
+std::pair<VehicleCmd, bool> limit_cmd(double v, double omega, const AckermannParams & p)
 {
   VehicleCmd cmd{};
 
   if (!std::isfinite(v) or !std::isfinite(omega)) {
-    return cmd;
+    return {cmd, true};
   }
 
   cmd.speed = std::clamp(v, p.max_reverse, p.max_speed);
@@ -24,6 +24,6 @@ VehicleCmd limit_cmd(double v, double omega, const AckermannParams & p)
     cmd.yaw_rate = std::clamp(omega, -w_max, w_max);
   }
 
-  return cmd;
+  return {cmd, cmd.speed != v or cmd.yaw_rate != omega};
 }
 } // namespace rover_vehicle
