@@ -1,24 +1,16 @@
 #include "rover_odom/odom_node.hpp"
 #include "tf2_ros/transform_broadcaster.hpp"
-#include "rclcpp/rclcpp.hpp"
+#include <cmath>
 #include <rclcpp/executors.hpp>
 #include <rclcpp/logging.hpp>
 #include <memory>
 #include <rclcpp/qos.hpp>
 #include <rclcpp/subscription.hpp>
 #include <rclcpp/utilities.hpp>
+#include <stdexcept>
+#include <string>
 
-namespace
-{
-template<typename T> void require_positive(const std::string & name, T value)
-{
-  if (value <= 0) {
-    throw std::invalid_argument(name +
-                                " must be > 0, got: " + std::to_string(value));
-  }
-}
-} // namespace
-
+// TODO: maybe make params read only and check isifnite on all
 namespace rover_odom
 {
 
@@ -29,6 +21,18 @@ Config OdomNode::read_config()
   c.max_age = declare_parameter("filter.max_age", 0.5);
   c.quat_tol = declare_parameter("filter.quat_tol", 0.01);
   c.restart_gap = declare_parameter("filter.restart_gap", 1.0);
+
+  if (!std::isfinite(c.max_age) or c.max_age < 0) {
+    throw std::invalid_argument("max age must be >= 0, got " + std::to_string(c.max_age));
+  }
+
+  if (!std::isfinite(c.quat_tol) or c.quat_tol <= 0) {
+    throw std::invalid_argument("quat_tol must be > 0, got " + std::to_string(c.quat_tol));
+  }
+
+  if (!std::isfinite(c.restart_gap) or c.restart_gap < 0) {
+    throw std::invalid_argument("restart_gap must be >= 0, got " + std::to_string(c.restart_gap));
+  }
 
   return c;
 }
