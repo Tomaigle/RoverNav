@@ -5,40 +5,46 @@ vehicle:
       odom_timeout: 0.4
       state_timeout: 3.0
       battery_timeout: 5.0
-    ackermann:               # physical model restrictions
-      wheelbase: 0.2255      # [m]
-      max_steer: 0.6         # [rad]
-      max_speed: 1.0         # [m/s]
-      max_reverse: -0.5      # [m/s]
-      v_min: 0.05            # [m/s] below this yaw rate is 0
+    ackermann: # physical model restrictions
+      wheelbase: 0.2255 # [m]
+      max_steer: 0.6 # [rad]
+      max_speed: 1.0 # [m/s]
+      max_reverse: -0.5 # [m/s]
+      v_min: 0.05 # [m/s] below this yaw rate is 0
     cmd_mgr:
-      cmd_timeout: 0.5       # [m]
-      cmd_rate: 20.0         # [Hz]
+      cmd_timeout: 0.5 # [m]
+      cmd_rate: 20.0 # [Hz]
 
 # TODO: yeet the hsv params when model is changed
 line_detector:
   ros__parameters:
-    s_max: 60                # max HSV saturation counted as line
-    v_min: 180               # min HSV brightness counted as line
-    min_x: 0.3               # [m] ignore points closer than this
-    max_x: 4.0               # [m] ignore points further than this
-    cell: 0.03               # [m] downsampling grid size
-    ground_z: 0.0            # [m] ground plane height TODO: probably take it from tf
+    s_max: 60 # max HSV saturation counted as line
+    v_min: 180 # min HSV brightness counted as line
+    min_x: 0.3 # [m] ignore points closer than this
+    max_x: 4.0 # [m] ignore points further than this
+    cell: 0.03 # [m] downsampling grid size
+    ground_z: 0.0 # [m] ground plane height TODO: probably take it from tf
 
 lane_goal:
   ros__parameters:
-    period: 1.0              # [s] min time between goal updates for nav2
+    period: 1.0 # [s] min time between goal updates for nav2
     lane_follower:
-      lookahead: 1.5         # [m] how far is the next goal set
-      width: 1.2             # [m] track width
+      lookahead: 1.5 # [m] how far is the next goal set
+      width: 1.2 # [m] track width
     mission:
-      stop_duration: 3.0     # [s] how long to wait at stop
-      stop_offset: 0.5       # [m] distance where it starts stopping before the sign
-      lost_timeout: 1.0      # [s] timeout before goal is canceled if no line is detected
+      stop_duration: 3.0 # [s] how long to wait at stop
+      stop_offset: 0.5 # [m] distance where it starts stopping before the sign
+      lost_timeout: 1.0 # [s] timeout before goal is canceled if no line is detected
       approach_distance: 2.0 # [m] distance when State.APPROACH is triggered
     signs:
-      min_hits: 3            # min detections before the sign is valid
-      dedupe_radius: 1.5     # [m] detections below radius are counted as one sign
-      rearm_distance: 3.0    # [m] react to stop signs this far after the alst one
-      max_side: 1.5          # [m] ignore signs offest to the side more than this
-      max_behind: 0.0        # [m] sign counts this much after passing it TODO: why is it even still here
+      min_hits: 3 # min detections before the sign is valid
+      dedupe_radius: 1.5 # [m] detections below radius are counted as one sign
+      rearm_distance: 3.0 # [m] react to stop signs this far after the alst one
+      max_side: 1.5 # [m] ignore signs offest to the side more than this
+      max_behind: 0.0 # [m] sign counts this much after passing it TODO: why is it even still here
+
+odom:
+  filter:
+    max_age: 0.5 # [s]
+    quat_tol: 0.01
+    restart_gap: 1.0 # [s] add comments

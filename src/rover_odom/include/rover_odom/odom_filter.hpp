@@ -17,9 +17,9 @@ enum class Reject { None, NotFinite, BadQuat, OldStamp, TooOld };
 
 struct Config
 {
-  double max_age_s{0.5};
+  double max_age{0.5};
   double quat_tol{0.01};
-  double restart_gap_s{1.0};
+  double restart_gap{1.0};
 };
 
 struct Result
