@@ -49,3 +49,5 @@ odom:
       max_age: 0.5 # [s]
       quat_tol: 0.01
       restart_gap: 1.0 # [s] add comments
+    diag:
+      stale_timeout: 1.0 # [s]

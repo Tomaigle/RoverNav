@@ -11,6 +11,7 @@ find_package(rclcpp REQUIRED)
 find_package(nav_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(tf2_ros REQUIRED)
+find_package(diagnostic_updater REQUIRED)
 
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
@@ -42,6 +43,7 @@ ament_target_dependencies(odom_lib
   nav_msgs
   geometry_msgs
   tf2_ros
+  diagnostic_updater
 )
 
 target_compile_features(odom_lib PUBLIC cxx_std_20)

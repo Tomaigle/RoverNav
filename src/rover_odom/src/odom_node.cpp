@@ -1,3 +1,5 @@
+#include <diagnostic_updater/diagnostic_updater.hpp>
+#include "diagnostic_msgs/msg/diagnostic_status.hpp"
 #include "rcl_interfaces/msg/parameter_descriptor.hpp"
 #include "rclcpp/rclcpp.hpp" // IWYU pragma: keep
 #include "rover_odom/odom_node.hpp"
@@ -13,7 +15,6 @@
 #include <stdexcept>
 #include <string>
 
-// TODO: maybe make params read only and check isifnite on all
 namespace rover_odom
 {
 
@@ -45,6 +46,15 @@ Config OdomNode::read_config()
 OdomNode::OdomNode()
 : Node("odom"), filter_(read_config())
 {
+  rcl_interfaces::msg::ParameterDescriptor ro;
+  ro.read_only = true;
+  stale_timeout_ = declare_parameter("diag.stale_timeout", 1.0, ro);
+
+  if (!std::isfinite(stale_timeout_) or stale_timeout_ <= 0.0) {
+    throw std::invalid_argument("stale_timeout must be > 0, got " +
+        std::to_string(stale_timeout_));
+  }
+
   sub_ = create_subscription<NavOdom>(
         "/mavros/local_position/odom", rclcpp::SensorDataQoS(),
     [this](NavOdom::SharedPtr msg) {odom_cb(msg);});
@@ -52,6 +62,9 @@ OdomNode::OdomNode()
   pub_ = create_publisher<NavOdom>("/odom", 10);
 
   tf_ = std::make_unique<Tfbd>(*this);
+
+  updater_.setHardwareID("none");
+  updater_.add("filter", this, &OdomNode::report);
 }
 
 void OdomNode::odom_cb(const NavOdom::SharedPtr & msg)
@@ -85,8 +98,12 @@ void OdomNode::odom_cb(const NavOdom::SharedPtr & msg)
   if (result.reject != Reject::None) {
     RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 2000, "Odom sample rejected: %s",
         to_string(result.reject));
+    ++rejected_count_;
     return;
   }
+
+  ++accepted_count_;
+  last_accepted_time_ = now_the_var;
 
   NavOdom out = *msg;
   out.header.frame_id = "odom";
@@ -128,5 +145,24 @@ void OdomNode::publish_tf(const NavOdom & out)
   t.transform.rotation = out.pose.pose.orientation;
 
   tf_->sendTransform(t);
+}
+
+void OdomNode::report(diagnostic_updater::DiagnosticStatusWrapper & stat)
+{
+  using Status = diagnostic_msgs::msg::DiagnosticStatus;
+
+  stat.add("accepted", accepted_count_);
+  stat.add("rejected", rejected_count_);
+
+  const bool new_rejects = rejected_count_ > last_rejected_count_;
+  last_rejected_count_ = rejected_count_;
+
+  if (!last_accepted_time_ or (now() - last_accepted_time_.value()).seconds() > stale_timeout_) {
+    stat.summary(Status::ERROR, "Stale or no data");
+  } else if (new_rejects) {
+    stat.summary(Status::WARN, "Msgs rejected");
+  } else {
+    stat.summary(Status::OK, "ok");
+  }
 }
 }
