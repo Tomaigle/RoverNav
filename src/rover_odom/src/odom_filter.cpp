@@ -60,11 +60,11 @@ Result OdomFilter::update(const Sample & in, double now_s)
   }
   if (last_stamp_s_ and in.stamp_s <=
     last_stamp_s_.value() and last_stamp_s_.value() - in.stamp_s <=
-    config_.restart_gap_s)                                                                                                                                                                                     // TODO: make this 1.0 take the ros2 param
+    config_.restart_gap)                                                                                                                                                                                     // TODO: make this 1.0 take the ros2 param
   {
     return Result{Reject::OldStamp, in};
   }
-  if (config_.max_age_s > 0 and (now_s - in.stamp_s) > config_.max_age_s) {
+  if (config_.max_age > 0 and (now_s - in.stamp_s) > config_.max_age) {
     return Result{Reject::TooOld, in};
   }
   last_stamp_s_ = in.stamp_s;

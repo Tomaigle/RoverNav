@@ -44,7 +44,8 @@ lane_goal:
       max_behind: 0.0 # [m] sign counts this much after passing it TODO: why is it even still here
 
 odom:
-  filter:
-    max_age: 0.5 # [s]
-    quat_tol: 0.01
-    restart_gap: 1.0 # [s] add comments
+  ros__parameters:
+    filter:
+      max_age: 0.5 # [s]
+      quat_tol: 0.01
+      restart_gap: 1.0 # [s] add comments

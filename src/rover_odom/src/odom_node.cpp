@@ -1,5 +1,12 @@
 #include "rover_odom/odom_node.hpp"
+#include "tf2_ros/transform_broadcaster.hpp"
 #include "rclcpp/rclcpp.hpp"
+#include <rclcpp/executors.hpp>
+#include <rclcpp/logging.hpp>
+#include <memory>
+#include <rclcpp/qos.hpp>
+#include <rclcpp/subscription.hpp>
+#include <rclcpp/utilities.hpp>
 
 namespace
 {
@@ -15,7 +22,7 @@ template<typename T> void require_positive(const std::string & name, T value)
 namespace rover_odom
 {
 
-Config read_config()
+Config OdomNode::read_config()
 {
   Config c{};
 
@@ -63,13 +70,5 @@ void OdomNode::publish_tf(const NavOdom & out)
   t.transform.rotation = out.pose.pose.orientation;
 
   tf_->sendTransform(t);
-}
-
-int main(int argc, char *argv[])
-{
-  rclcpp::init(argc, argv);
-  rclcpp::spin(std::make_shared<OdomNode>());
-  rclcpp::shutdown();
-  return 0;
 }
 }

@@ -24,26 +24,31 @@ if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
   ament_add_gtest(test_odom_filter
     test/test_odom_filter.cpp
-    src/odom_filter.cpp
   )
-  target_include_directories(test_odom_filter PRIVATE include)
+  target_link_libraries(test_odom_filter odom_lib)
   ament_lint_auto_find_test_dependencies()
 endif()
 
-add_executable(odom_node
+add_executable(odom_node src/main.cpp)
+target_link_libraries(odom_node odom_lib)
+
+add_library(odom_lib STATIC
   src/odom_node.cpp
   src/odom_filter.cpp
 )
 
-target_include_directories(odom_node PRIVATE include)
-
-ament_target_dependencies(
-  odom_node
+ament_target_dependencies(odom_lib
   rclcpp
   nav_msgs
   geometry_msgs
   tf2_ros
 )
+
+target_compile_features(odom_lib PUBLIC cxx_std_20)
+
+target_include_directories(odom_lib PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>)
 
 install(TARGETS odom_node DESTINATION lib/${PROJECT_NAME})
 ament_package()

@@ -1,15 +1,11 @@
+#pragma once
+
+#include "rclcpp/rclcpp.hpp"
 #include "geometry_msgs/msg/transform_stamped.hpp"
 #include "nav_msgs/msg/odometry.hpp"
-#include <memory>
 #include "rover_odom/odom_filter.hpp"
 #include "tf2_ros/transform_broadcaster.hpp"
-#include <rclcpp/executors.hpp>
-#include <rclcpp/logging.hpp>
 #include <rclcpp/publisher.hpp>
-#include <rclcpp/qos.hpp>
-#include <rclcpp/subscription.hpp>
-#include <rclcpp/utilities.hpp>
-#include "rover_odom/odom_filter.hpp"
 
 namespace rover_odom
 {
@@ -25,8 +21,10 @@ private:
   rclcpp::Publisher<NavOdom>::SharedPtr pub_;
   std::unique_ptr<Tfbd> tf_;
   OdomFilter filter_;
-  void odom_cb(const NavOdom::SharedPtr & msg);
 
+  Config read_config();
+
+  void odom_cb(const NavOdom::SharedPtr & msg);
   void publish_tf(const NavOdom & out);
 };
 }
