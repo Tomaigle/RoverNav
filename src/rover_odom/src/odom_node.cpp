@@ -47,16 +47,50 @@ OdomNode::OdomNode()
   pub_ = create_publisher<NavOdom>("/odom", 10);
 
   tf_ = std::make_unique<Tfbd>(*this);
-
-
 }
 
 void OdomNode::odom_cb(const NavOdom::SharedPtr & msg)
 {
+  Sample s{};
+  s.stamp_s = rclcpp::Time(msg->header.stamp).seconds();
+
+  s.x = msg->pose.pose.position.x;
+  s.y = msg->pose.pose.position.y;
+  s.z = msg->pose.pose.position.z;
+
+  s.qx = msg->pose.pose.orientation.x;
+  s.qy = msg->pose.pose.orientation.y;
+  s.qz = msg->pose.pose.orientation.z;
+  s.qw = msg->pose.pose.orientation.w;
+
+  s.vx = msg->twist.twist.linear.x;
+  s.vy = msg->twist.twist.linear.y;
+  s.vz = msg->twist.twist.linear.z;
+
+  s.wx = msg->twist.twist.angular.x;
+  s.wy = msg->twist.twist.angular.y;
+  s.wz = msg->twist.twist.angular.z;
+
+  Result result = filter_.update(s, now().seconds());
+
+  if (result.reject != Reject::None) {
+    RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 2000, "Odom sample rejected: ");
+    return;
+  }
+
   NavOdom out = *msg;
+
   out.header.stamp = now();
+
   out.header.frame_id = "odom";
   out.child_frame_id = "base_link";
+
+  out.pose.pose.position.x = result.sample.x;
+  out.pose.pose.position.y = result.sample.y;
+
+  out.pose.pose.orientation.z = result.sample.qz;
+  out.pose.pose.orientation.w = result.sample.qw;
+
 
   pub_->publish(out);
   publish_tf(out);
