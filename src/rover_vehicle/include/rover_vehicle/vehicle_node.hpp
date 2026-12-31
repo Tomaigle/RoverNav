@@ -1,6 +1,6 @@
 #pragma once
 
-#include "rclcpp/rclcpp.hpp"
+#include "rclcpp/rclcpp.hpp" // IWYU pragma: keep
 
 #include "geometry_msgs/msg/twist.hpp"
 #include "rclcpp/callback_group.hpp"

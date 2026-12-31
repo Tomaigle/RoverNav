@@ -1,4 +1,7 @@
+#include "rcl_interfaces/msg/parameter_descriptor.hpp"
+#include "rclcpp/rclcpp.hpp" // IWYU pragma: keep
 #include "rover_odom/odom_node.hpp"
+#include "rover_odom/odom_filter.hpp"
 #include "tf2_ros/transform_broadcaster.hpp"
 #include <cmath>
 #include <rclcpp/executors.hpp>
@@ -16,11 +19,13 @@ namespace rover_odom
 
 Config OdomNode::read_config()
 {
+  rcl_interfaces::msg::ParameterDescriptor ro;
+  ro.read_only = true;
   Config c{};
 
-  c.max_age = declare_parameter("filter.max_age", 0.5);
-  c.quat_tol = declare_parameter("filter.quat_tol", 0.01);
-  c.restart_gap = declare_parameter("filter.restart_gap", 1.0);
+  c.max_age = declare_parameter("filter.max_age", c.max_age, ro);
+  c.quat_tol = declare_parameter("filter.quat_tol", c.quat_tol, ro);
+  c.restart_gap = declare_parameter("filter.restart_gap", c.restart_gap, ro);
 
   if (!std::isfinite(c.max_age) or c.max_age < 0) {
     throw std::invalid_argument("max age must be >= 0, got " + std::to_string(c.max_age));
@@ -71,25 +76,40 @@ void OdomNode::odom_cb(const NavOdom::SharedPtr & msg)
   s.wy = msg->twist.twist.angular.y;
   s.wz = msg->twist.twist.angular.z;
 
-  Result result = filter_.update(s, now().seconds());
+  const rclcpp::Time now_the_var = now();
+  if (now_the_var.nanoseconds() == 0) {
+    return;
+  }
+  Result result = filter_.update(s, now_the_var.seconds());
 
   if (result.reject != Reject::None) {
-    RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 2000, "Odom sample rejected: ");
+    RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 2000, "Odom sample rejected: %s",
+        to_string(result.reject));
     return;
   }
 
   NavOdom out = *msg;
-
-  out.header.stamp = now();
-
   out.header.frame_id = "odom";
   out.child_frame_id = "base_link";
 
+  out.header.stamp = now_the_var;
+
   out.pose.pose.position.x = result.sample.x;
   out.pose.pose.position.y = result.sample.y;
+  out.pose.pose.position.z = result.sample.z;
 
+  out.pose.pose.orientation.x = result.sample.qx;
+  out.pose.pose.orientation.y = result.sample.qy;
   out.pose.pose.orientation.z = result.sample.qz;
   out.pose.pose.orientation.w = result.sample.qw;
+
+  out.twist.twist.linear.x = result.sample.vx;
+  out.twist.twist.linear.y = result.sample.vy;
+  out.twist.twist.linear.z = result.sample.vz;
+
+  out.twist.twist.angular.x = result.sample.wx;
+  out.twist.twist.angular.y = result.sample.wy;
+  out.twist.twist.angular.z = result.sample.wz;
 
 
   pub_->publish(out);

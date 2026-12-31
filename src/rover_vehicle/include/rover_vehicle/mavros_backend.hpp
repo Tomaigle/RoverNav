@@ -3,7 +3,7 @@
 #include <cstdint>
 
 #include "rclcpp/publisher.hpp"
-#include "rclcpp/rclcpp.hpp"
+#include "rclcpp/rclcpp.hpp" // IWYU pragma: keep
 
 #include "mavros_msgs/msg/position_target.hpp"
 

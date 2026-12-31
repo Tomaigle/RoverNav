@@ -15,6 +15,18 @@ struct Sample
 
 enum class Reject { None, NotFinite, BadQuat, OldStamp, TooOld };
 
+constexpr const char * to_string(Reject r) noexcept
+{
+  switch (r) {
+    case Reject::None: return "none";
+    case Reject::NotFinite: return "not_finite";
+    case Reject::BadQuat: return "bad_quat";
+    case Reject::OldStamp: return "old_stamp";
+    case Reject::TooOld: return "too_old";
+  }
+  return "unknown";
+}
+
 struct Config
 {
   double max_age{0.5};

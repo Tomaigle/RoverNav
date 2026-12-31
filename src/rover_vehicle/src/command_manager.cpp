@@ -1,6 +1,6 @@
 #include <tuple>
 
-#include "rclcpp/rclcpp.hpp"
+#include "rclcpp/rclcpp.hpp" // IWYU pragma: keep
 #include <rclcpp/logging.hpp>
 #include "rover_vehicle/command_manager.hpp"
 #include "rover_interfaces/msg/vehicle_state.hpp"
